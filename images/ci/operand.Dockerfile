@@ -1,7 +1,11 @@
 FROM registry.ci.openshift.org/ocp/builder:rhel-9-golang-1.26-openshift-5.0 AS builder
 
 ARG RELEASE_BRANCH=v2.12.0
-ARG GO_BUILD_TAGS=strictfipsruntime,openssl
+# all_providers is required: openshift/external-secrets v2.12+ gates each
+# provider behind //go:build <provider> || all_providers (e.g. aws). Without it,
+# the validating webhook rejects ClusterSecretStore creates with
+# "failed to find registered store backend for type: aws".
+ARG GO_BUILD_TAGS=strictfipsruntime,openssl,all_providers
 ARG SRC_DIR=/go/src/github.com/openshift/external-secrets
 
 ENV GOEXPERIMENT=strictfipsruntime
