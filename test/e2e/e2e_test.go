@@ -583,10 +583,14 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 			)
 
 			By("Updating the ExternalSecretsConfig with custom revision history limits")
+			// Delete must fully complete before Create: CreateFromFile treats AlreadyExists as
+			// success, so a still-terminating CR would be skipped and the following Get can race to NotFound.
 			loader.DeleteFromFile(testassets.ReadFile, externalSecretsFile, "")
+			Expect(waitForExternalSecretsConfigGone(ctx, common.ExternalSecretsConfigObjectName, time.Minute)).To(Succeed())
 			loader.CreateFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
 			defer func() {
 				loader.DeleteFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
+				Expect(waitForExternalSecretsConfigGone(ctx, common.ExternalSecretsConfigObjectName, time.Minute)).To(Succeed())
 				loader.CreateFromFile(testassets.ReadFile, externalSecretsFile, "")
 			}()
 
@@ -679,7 +683,6 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 				})
 				Expect(err).NotTo(HaveOccurred(), "should restore original componentConfigs")
 			})
-
 
 			replicaConfigs := []operatorv1alpha1.ComponentConfig{
 				{
@@ -2487,6 +2490,9 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 	AfterAll(func() {
 		By("Deleting the externalsecrets.openshift.operator.io/cluster CR")
 		loader.DeleteFromFile(testassets.ReadFile, externalSecretsFile, "")
+		By("Waiting for ExternalSecretsConfig cluster CR to be fully deleted")
+		Expect(waitForExternalSecretsConfigGone(ctx, common.ExternalSecretsConfigObjectName, time.Minute)).
+			To(Succeed(), "ExternalSecretsConfig must be fully gone before later suites recreate it")
 
 		By("Deleting the test namespace")
 		Expect(clientset.CoreV1().Namespaces().Delete(ctx, testNamespace, metav1.DeleteOptions{})).
