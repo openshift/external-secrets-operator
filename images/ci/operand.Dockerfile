@@ -1,7 +1,7 @@
 FROM registry.ci.openshift.org/ocp/builder:rhel-9-golang-1.26-openshift-4.23 AS builder
 
 ARG RELEASE_BRANCH=release-1.2
-ARG GO_BUILD_TAGS=strictfipsruntime,openssl
+ARG GO_BUILD_TAGS=strictfipsruntime,openssl,all_providers
 ARG SRC_DIR=/go/src/github.com/openshift/external-secrets
 
 ENV GOEXPERIMENT=strictfipsruntime
