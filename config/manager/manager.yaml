@@ -82,18 +82,18 @@ spec:
           - name: OPERATOR_IMAGE_VERSION
             value: 1.0.2
           - name: RELATED_IMAGE_EXTERNAL_SECRETS
-            value: oci.external-secrets.io/external-secrets/external-secrets:v0.19.2
+            value: registry.stage.redhat.io/external-secrets-operator/external-secrets-rhel9@sha256:5aa6787d995ff22e96a0726e7305b36bed9f2c1e0c51fe42f96135481fc6f1a6
           - name: OPERAND_EXTERNAL_SECRETS_IMAGE_VERSION
             value: 0.19.2
           - name: RELATED_IMAGE_BITWARDEN_SDK_SERVER
-            value: ghcr.io/external-secrets/bitwarden-sdk-server:v0.5.3
+            value: registry.stage.redhat.io/external-secrets-operator/bitwarden-sdk-server-rhel9@sha256:258b7e4b1a90874328ac3f884dc819e9b696a84d3866f530ca95def42183f943
           - name: BITWARDEN_SDK_SERVER_IMAGE_VERSION
             value: 0.5.3
           - name: METRICS_BIND_ADDRESS
             value: ":8443"
           - name: METRICS_SECURE
             value: "true"
-        image: controller:latest
+        image: registry.stage.redhat.io/external-secrets-operator/external-secrets-operator-rhel9@sha256:9e9f712622d13483756ee1f9f83ab6f9eb123702023f42f86a572f618b96b0a1
         imagePullPolicy: Always
         name: manager
         securityContext:
