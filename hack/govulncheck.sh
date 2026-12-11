@@ -35,12 +35,18 @@ set -o errexit
 # - https://pkg.go.dev/vuln/GO-2026-6617 - net/http: HTTP/2 server crash due to HPACK encoder race
 # - https://pkg.go.dev/vuln/GO-2026-6809 - crypto/x509: mitigation for security concerns with a specific Certificate Authority
 # - https://pkg.go.dev/vuln/GO-2026-6859 - net/http: HTTP/1 server crash due to MaxBytesReader header race
+# - https://pkg.go.dev/vuln/GO-2026-7051 - x/net/idna, net/http: excessive CPU consumption in IDNA processing
 #
 ## Below vulnerability is in cert-manager's ACME/DNS01 solver controller. This operator only
 ## imports cert-manager's API types (for scheme registration and List/Get/Watch of its CRs) and
 ## never runs cert-manager's own controllers, so the vulnerable code path is not present in excecutable path.
 # - https://pkg.go.dev/vuln/GO-2026-6889 - cert-manager: Direct ACME Challenge resources can bypass Issuer DNS01 solver policy
-KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-6603|GO-2026-6605|GO-2026-6607|GO-2026-6608|GO-2026-6610|GO-2026-6611|GO-2026-6612|GO-2026-6613|GO-2026-6617|GO-2026-6809|GO-2026-6859|GO-2026-6889"
+#
+## Below vulnerabalities doesn't affect the operator or is not present in the code execution path, but has the affected packages
+## imported.
+# - https://pkg.go.dev/vuln/GO-2026-7052 - net/http/httputil: excessive CPU usage in ReverseProxy when forwarding many trailers
+# - https://pkg.go.dev/vuln/GO-2026-7049 - net/http: HTTPS proxy HTTP/2 connection pooled under target authority
+KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-6603|GO-2026-6605|GO-2026-6607|GO-2026-6608|GO-2026-6610|GO-2026-6611|GO-2026-6612|GO-2026-6613|GO-2026-6617|GO-2026-6809|GO-2026-6859|GO-2026-6889|GO-2026-7051|GO-2026-7052|GO-2026-7049"
 
 GOVULNCHECK_BIN="${1:-}"
 OUTPUT_DIR="${2:-}"
