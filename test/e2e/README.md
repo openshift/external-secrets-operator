@@ -95,6 +95,7 @@ If a prerequisite is missing, the affected spec **fails** with a message pointin
 | `API:Bitwarden \|\| Provider:Bitwarden` | All Bitwarden HTTP and provider tests (requires `bitwarden-creds` for Secrets API / provider sync) |
 | `Feature:TrustedCABundle` | Trusted CA bundle suite (mount/validation + Vault TLS path when combined with `Provider:Vault`) |
 | `Feature:ExternalSecretsTemplating` | ExternalSecret templating merge (Kubernetes + Vault dockerconfig) |
+| `Feature:VaultKubernetesAuth` | Vault Kubernetes auth requires `serviceAccountRef` or `secretRef` |
 | `Feature:Proxy` | Proxy egress network policy |
 | `Feature:Upgrade` | Post-upgrade network policy migration check |
 | `Feature:NetworkPolicy` | Static and custom network policy naming |
@@ -206,6 +207,14 @@ File: `e2e_test.go` — **Vault Secret Manager** (same Context)
 - Creates a namespaced Kubernetes SecretStore (`kubernetes-backend`) with dedicated `eso-secret-reader` SA/Role/RoleBinding (no existing e2e Kubernetes-provider fixture)
 - Pushes a dockerconfigjson Secret to Vault, reads another from Kubernetes, merges both via ExternalSecret `target.template` into `merged-registry-pull-secret`
 - Asserts the target Secret is `kubernetes.io/dockerconfigjson` and contains both registry auth hosts
+
+### `Provider:Vault` + `Feature:VaultKubernetesAuth`
+
+File: `e2e_test.go` — **Vault Secret Manager** (same Context)
+
+- Creates a namespaced Vault SecretStore using Kubernetes auth with neither `serviceAccountRef` nor `secretRef`
+- Asserts the validating webhook denies it with `neither serviceAccountRef nor secretRef was supplied as token source for Kubernetes authentication`, and the SecretStore is not created
+- Asserts the same store is admitted when it sets `serviceAccountRef` or `secretRef`
 
 ### `Provider:Bitwarden`
 
