@@ -74,7 +74,7 @@ Every `Context`/`Describe` must carry `Label()` decorators:
 |---|---|
 | `Platform:` | `AWS`, `GCP`, `Generic` |
 | `Provider:` | `AWS`, `Vault`, `Bitwarden` |
-| `Feature:` | `Proxy`, `Upgrade`, `OverrideEnv`, `NetworkPolicy`, `CustomAnnotations`, `CustomLabels`, `TrustedCABundle`, `RevisionHistoryLimit`, `UnsafeAllowGenericTargets`, `TLSAdherence` |
+| `Feature:` | `Proxy`, `Upgrade`, `OverrideEnv`, `NetworkPolicy`, `CustomAnnotations`, `CustomLabels`, `TrustedCABundle`, `RevisionHistoryLimit`, `UnsafeAllowGenericTargets`, `TLSAdherence`, `VaultKubernetesAuth` |
 | `TechPreview` | Presence label for TechPreviewNoUpgrade / feature-gated suites (e.g. APIServer TLS adherence) |
 | `Skipped:` | `Disconnected` |
 

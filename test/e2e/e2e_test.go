@@ -65,9 +65,8 @@ var testassets embed.FS
 
 const (
 	// test bindata
-	externalSecretsFile                  = "testdata/external_secret.yaml"
-	externalSecretsFileWithRevisionLimit = "testdata/external_secret_with_revision_limits.yaml"
-	expectedSecretValueFile              = "testdata/expected_value.yaml"
+	externalSecretsFile     = "testdata/external_secret.yaml"
+	expectedSecretValueFile = "testdata/expected_value.yaml"
 )
 
 const (
@@ -582,16 +581,59 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 				certControllerLimit = int32(2)
 			)
 
-			By("Updating the ExternalSecretsConfig with custom revision history limits")
-			loader.DeleteFromFile(testassets.ReadFile, externalSecretsFile, "")
-			loader.CreateFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
-			defer func() {
-				loader.DeleteFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
-				loader.CreateFromFile(testassets.ReadFile, externalSecretsFile, "")
-			}()
-
 			esc := &operatorv1alpha1.ExternalSecretsConfig{}
 			Expect(runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, esc)).To(Succeed())
+
+			// Update the CR in place instead of deleting and recreating it: deletion is
+			// asynchronous (the operator holds a finalizer), so an immediate recreate races
+			// with the still-terminating object, gets an AlreadyExists error that the loader
+			// swallows, and leaves the suite with no ExternalSecretsConfig at all.
+			originalConfigs := esc.Spec.ControllerConfig.ComponentConfigs
+			DeferCleanup(func() {
+				err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+					existingCR := &operatorv1alpha1.ExternalSecretsConfig{}
+					if err := runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, existingCR); err != nil {
+						return err
+					}
+					updatedCR := existingCR.DeepCopy()
+					updatedCR.Spec.ControllerConfig.ComponentConfigs = originalConfigs
+					return runtimeClient.Update(ctx, updatedCR)
+				})
+				Expect(err).NotTo(HaveOccurred(), "should restore original componentConfigs")
+			})
+
+			revisionLimitConfigs := componentConfigsForESC(esc, []operatorv1alpha1.ComponentConfig{
+				{
+					ComponentName: operatorv1alpha1.CoreController,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(controllerLimit),
+					},
+				},
+				{
+					ComponentName: operatorv1alpha1.Webhook,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(webhookLimit),
+					},
+				},
+				{
+					ComponentName: operatorv1alpha1.CertController,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(certControllerLimit),
+					},
+				},
+			})
+
+			By("Updating the ExternalSecretsConfig with custom revision history limits")
+			err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+				existingCR := &operatorv1alpha1.ExternalSecretsConfig{}
+				if err := runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, existingCR); err != nil {
+					return err
+				}
+				updatedCR := existingCR.DeepCopy()
+				updatedCR.Spec.ControllerConfig.ComponentConfigs = revisionLimitConfigs
+				return runtimeClient.Update(ctx, updatedCR)
+			})
+			Expect(err).NotTo(HaveOccurred(), "should update ExternalSecretsConfig with custom revision history limits")
 
 			By("Waiting for pods to be ready after config update")
 			Expect(utils.VerifyOperandPodsReady(ctx, clientset, operandNamespace, esc)).To(Succeed())
@@ -679,7 +721,6 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 				})
 				Expect(err).NotTo(HaveOccurred(), "should restore original componentConfigs")
 			})
-
 
 			replicaConfigs := []operatorv1alpha1.ComponentConfig{
 				{
@@ -2482,6 +2523,82 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 				g.Expect(parsed.Auths).To(HaveKey(vaultRegistryHost))
 			}, time.Minute, 5*time.Second).Should(Succeed())
 		})
+
+		It("should reject Vault Kubernetes auth without an explicit token source and accept serviceAccountRef or secretRef", Label("Feature:VaultKubernetesAuth"), func() {
+			const (
+				missingSourceStoreName  = "vault-k8s-auth-missing-token-source"
+				serviceAccountStoreName = "vault-k8s-auth-service-account"
+				secretRefStoreName      = "vault-k8s-auth-secret-ref"
+				serviceAccountName      = "vault-k8s-auth"
+				tokenSecretName         = "vault-k8s-auth-token"
+				// Matches providers/v1/vault errKubernetesNoTokenSource. Namespaced
+				// SecretStores must not fall back to the controller pod token.
+				noTokenSourceMessage = "neither `serviceAccountRef` nor `secretRef` was supplied as token source for Kubernetes authentication"
+			)
+
+			secretStoreGVR := schema.GroupVersionResource{
+				Group:    externalSecretsGroupName,
+				Version:  v1APIVersion,
+				Resource: secretStoresKind,
+			}
+			deleteSecretStore := func(name string) {
+				_ = dynamicClient.Resource(secretStoreGVR).Namespace(vaultNamespace).Delete(ctx, name, metav1.DeleteOptions{})
+			}
+
+			By("Rejecting Kubernetes auth that omits both serviceAccountRef and secretRef")
+			deleteSecretStore(missingSourceStoreName)
+			err := loader.CreateFromUnstructuredReturnErr(vaultKubernetesAuthSecretStore(missingSourceStoreName, nil), "")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring(noTokenSourceMessage))
+			_, getErr := dynamicClient.Resource(secretStoreGVR).Namespace(vaultNamespace).Get(ctx, missingSourceStoreName, metav1.GetOptions{})
+			Expect(k8serrors.IsNotFound(getErr)).To(BeTrue(),
+				"SecretStore %s must not be created when Kubernetes auth has no token source", missingSourceStoreName)
+
+			By("Creating a ServiceAccount and token Secret the allowed SecretStores can reference")
+			_, err = clientset.CoreV1().ServiceAccounts(vaultNamespace).Create(ctx, &corev1.ServiceAccount{
+				ObjectMeta: metav1.ObjectMeta{Name: serviceAccountName, Namespace: vaultNamespace},
+			}, metav1.CreateOptions{})
+			if err != nil && !k8serrors.IsAlreadyExists(err) {
+				Expect(err).NotTo(HaveOccurred())
+			}
+			defer func() {
+				_ = clientset.CoreV1().ServiceAccounts(vaultNamespace).Delete(ctx, serviceAccountName, metav1.DeleteOptions{})
+			}()
+
+			_, err = clientset.CoreV1().Secrets(vaultNamespace).Create(ctx, &corev1.Secret{
+				ObjectMeta: metav1.ObjectMeta{Name: tokenSecretName, Namespace: vaultNamespace},
+				Data:       map[string][]byte{"token": []byte("e2e-token")},
+			}, metav1.CreateOptions{})
+			if err != nil && !k8serrors.IsAlreadyExists(err) {
+				Expect(err).NotTo(HaveOccurred())
+			}
+			defer func() {
+				_ = clientset.CoreV1().Secrets(vaultNamespace).Delete(ctx, tokenSecretName, metav1.DeleteOptions{})
+			}()
+
+			By("Accepting Kubernetes auth that sets serviceAccountRef")
+			deleteSecretStore(serviceAccountStoreName)
+			Expect(loader.CreateFromUnstructuredReturnErr(vaultKubernetesAuthSecretStore(serviceAccountStoreName, map[string]interface{}{
+				"serviceAccountRef": map[string]interface{}{
+					"name": serviceAccountName,
+				},
+			}), "")).To(Succeed())
+			defer deleteSecretStore(serviceAccountStoreName)
+			_, err = dynamicClient.Resource(secretStoreGVR).Namespace(vaultNamespace).Get(ctx, serviceAccountStoreName, metav1.GetOptions{})
+			Expect(err).NotTo(HaveOccurred(), "SecretStore with serviceAccountRef should be admitted")
+
+			By("Accepting Kubernetes auth that sets secretRef")
+			deleteSecretStore(secretRefStoreName)
+			Expect(loader.CreateFromUnstructuredReturnErr(vaultKubernetesAuthSecretStore(secretRefStoreName, map[string]interface{}{
+				"secretRef": map[string]interface{}{
+					"name": tokenSecretName,
+					"key":  "token",
+				},
+			}), "")).To(Succeed())
+			defer deleteSecretStore(secretRefStoreName)
+			_, err = dynamicClient.Resource(secretStoreGVR).Namespace(vaultNamespace).Get(ctx, secretRefStoreName, metav1.GetOptions{})
+			Expect(err).NotTo(HaveOccurred(), "SecretStore with secretRef should be admitted")
+		})
 	})
 
 	AfterAll(func() {
@@ -2919,6 +3036,45 @@ func loadExternalSecretsConfigFromFile(assetFunc func(string) ([]byte, error), f
 		return nil, err
 	}
 	return esc, nil
+}
+
+// vaultKubernetesAuthSecretStore builds a namespaced Vault SecretStore that authenticates
+// with the Kubernetes auth method. tokenSource is merged into spec.provider.vault.auth.kubernetes
+// (serviceAccountRef and/or secretRef). A nil tokenSource leaves both unset.
+func vaultKubernetesAuthSecretStore(name string, tokenSource map[string]interface{}) *unstructured.Unstructured {
+	kubernetesAuth := map[string]interface{}{
+		"mountPath": "kubernetes",
+		"role":      "eso-e2e",
+	}
+	for key, value := range tokenSource {
+		kubernetesAuth[key] = value
+	}
+
+	return &unstructured.Unstructured{
+		Object: map[string]interface{}{
+			"apiVersion": externalSecretsGroupName + "/" + v1APIVersion,
+			"kind":       "SecretStore",
+			"metadata": map[string]interface{}{
+				"name":      name,
+				"namespace": vaultNamespace,
+				"labels": map[string]interface{}{
+					"app.kubernetes.io/managed-by": "external-secrets-operator-e2e",
+				},
+			},
+			"spec": map[string]interface{}{
+				"provider": map[string]interface{}{
+					"vault": map[string]interface{}{
+						"server":  vaultAddr,
+						"path":    "secret",
+						"version": "v2",
+						"auth": map[string]interface{}{
+							"kubernetes": kubernetesAuth,
+						},
+					},
+				},
+			},
+		},
+	}
 }
 
 // ensureVaultNamespace creates vault-test if missing, or waits/recreates if terminating.
