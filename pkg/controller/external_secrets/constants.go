@@ -135,6 +135,13 @@ const (
 	// name is used to avoiding clash with the secret created by the inbuilt cert-controller component.
 	certmanagerTLSSecretWebhook = "external-secrets-webhook-cm"
 
+	// webhookTLSSecretName is the TLS Secret the in-tree cert-controller reads and rotates.
+	// The Deployment is started with --secret-name set to this value and --secret-namespace
+	// set to the operand namespace. Access is a namespaced Role limited to this name, not
+	// a ClusterRole rule: list/watch cannot be restricted by resourceNames, and a ClusterRole
+	// would apply in every namespace.
+	webhookTLSSecretName = "external-secrets-webhook"
+
 	// Proxy environment variable names (uppercase).
 	httpProxyEnvVar  = "HTTP_PROXY"
 	httpsProxyEnvVar = "HTTPS_PROXY"
@@ -208,6 +215,8 @@ const (
 	bitwardenCertificateAssetName                 = "operands/external-secrets/certificate_bitwarden-tls-certs.yml"
 	webhookCertificateAssetName                   = "operands/external-secrets/certificate_external-secrets-webhook.yml"
 	certControllerClusterRoleAssetName            = "operands/external-secrets/clusterrole_external-secrets-cert-controller.yml"
+	certControllerRoleAssetName                   = "operator/rbac/role_external-secrets-cert-controller.yml"
+	certControllerRoleBindingAssetName            = "operator/rbac/rolebinding_external-secrets-cert-controller.yml"
 	controllerClusterRoleAssetName                = "operands/external-secrets/clusterrole_external-secrets-controller.yml"
 	controllerClusterRoleEditAssetName            = "operands/external-secrets/clusterrole_external-secrets-edit.yml"
 	controllerClusterRoleServiceBindingsAssetName = "operands/external-secrets/clusterrole_external-secrets-servicebindings.yml"

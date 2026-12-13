@@ -82,6 +82,22 @@ func (r *Reconciler) createOrApplyCertControllerRBACResources(esc *operatorv1alp
 		return nil
 	}
 
+	// Grant the namespaced Secret Role before narrowing the ClusterRole so an
+	// already-running cert-controller keeps access to the webhook TLS Secret
+	// across the upgrade reconcile.
+	roleObj := r.getRoleObject(esc, certControllerRoleAssetName, resourceMetadata)
+	if err := r.createOrApplyRole(esc, roleObj, resourceMetadata, recon); err != nil {
+		r.log.Error(err, "failed to reconcile cert-controller role resources")
+		return err
+	}
+
+	certControllerServiceAccountName := common.DecodeServiceAccountObjBytes(assets.MustAsset(certControllerServiceAccountAssetName)).GetName()
+	roleBindingObj := r.getRoleBindingObject(esc, certControllerRoleBindingAssetName, roleObj.GetName(), certControllerServiceAccountName, resourceMetadata)
+	if err := r.createOrApplyRoleBinding(esc, roleBindingObj, resourceMetadata, recon); err != nil {
+		r.log.Error(err, "failed to reconcile cert-controller rolebinding resources")
+		return err
+	}
+
 	clusterRoleObj := r.getClusterRoleObject(esc, certControllerClusterRoleAssetName, resourceMetadata)
 	if err := r.createOrApplyClusterRole(esc, clusterRoleObj, resourceMetadata, recon); err != nil {
 		r.log.Error(err, "failed to reconcile cert-controller clusterrole resources")

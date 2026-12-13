@@ -98,7 +98,7 @@ The operator enforces a deny-all-first network model for the operand namespace.
 
 Two mutually exclusive certificate strategies:
 
-**Built-in cert-controller** (default): Deployed as `external-secrets-cert-controller` when `certManager.mode` is not `Enabled`. TLS secret is `external-secrets-webhook`.
+**Built-in cert-controller** (default): Deployed as `external-secrets-cert-controller` when `certManager.mode` is not `Enabled`. TLS secret is `external-secrets-webhook`. The controller reads and rotates that Secret with a direct Get/Update in the operand namespace (secret informers are disabled). Grant that with the namespaced Role `external-secrets-cert-controller` (`resourceNames: [external-secrets-webhook]`, verbs `get`, `update`, `patch`). Do not add `secrets` rules to the cert-controller ClusterRole: `list` and `watch` ignore `resourceNames`, and a ClusterRole applies in every namespace. `hack/update-external-secrets-manifests.sh` strips upstream secret rules from the chart-rendered ClusterRole. The Role and RoleBinding live in `bindata/operator/rbac/` and are left alone by that script.
 
 **cert-manager integration**: When `certManager.mode: Enabled`, the cert-controller is skipped. Webhook TLS secret becomes `external-secrets-webhook-cm` to avoid clash. The `mode`, `issuerRef`, and `injectAnnotations` fields are all immutable after creation.
 
@@ -121,6 +121,7 @@ The operator's ClusterRole (`config/rbac/role.yaml`) is auto-generated from `+ku
 - `serviceaccounts/token` only gets `create`
 - Deployments do not get `delete`
 - Namespaces do not get `delete`
+- The cert-controller ClusterRole must not include `secrets`. Webhook TLS Secret access is the namespaced Role in section 9.
 
 ## 13. Reconciliation Drift Protection
 
