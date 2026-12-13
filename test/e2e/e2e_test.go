@@ -65,9 +65,8 @@ var testassets embed.FS
 
 const (
 	// test bindata
-	externalSecretsFile                  = "testdata/external_secret.yaml"
-	externalSecretsFileWithRevisionLimit = "testdata/external_secret_with_revision_limits.yaml"
-	expectedSecretValueFile              = "testdata/expected_value.yaml"
+	externalSecretsFile     = "testdata/external_secret.yaml"
+	expectedSecretValueFile = "testdata/expected_value.yaml"
 )
 
 const (
@@ -582,16 +581,59 @@ var _ = Describe("External Secrets Operator End-to-End test scenarios", Ordered,
 				certControllerLimit = int32(2)
 			)
 
-			By("Updating the ExternalSecretsConfig with custom revision history limits")
-			loader.DeleteFromFile(testassets.ReadFile, externalSecretsFile, "")
-			loader.CreateFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
-			defer func() {
-				loader.DeleteFromFile(testassets.ReadFile, externalSecretsFileWithRevisionLimit, "")
-				loader.CreateFromFile(testassets.ReadFile, externalSecretsFile, "")
-			}()
-
 			esc := &operatorv1alpha1.ExternalSecretsConfig{}
 			Expect(runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, esc)).To(Succeed())
+
+			// Update the CR in place instead of deleting and recreating it: deletion is
+			// asynchronous (the operator holds a finalizer), so an immediate recreate races
+			// with the still-terminating object, gets an AlreadyExists error that the loader
+			// swallows, and leaves the suite with no ExternalSecretsConfig at all.
+			originalConfigs := esc.Spec.ControllerConfig.ComponentConfigs
+			DeferCleanup(func() {
+				err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+					existingCR := &operatorv1alpha1.ExternalSecretsConfig{}
+					if err := runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, existingCR); err != nil {
+						return err
+					}
+					updatedCR := existingCR.DeepCopy()
+					updatedCR.Spec.ControllerConfig.ComponentConfigs = originalConfigs
+					return runtimeClient.Update(ctx, updatedCR)
+				})
+				Expect(err).NotTo(HaveOccurred(), "should restore original componentConfigs")
+			})
+
+			revisionLimitConfigs := componentConfigsForESC(esc, []operatorv1alpha1.ComponentConfig{
+				{
+					ComponentName: operatorv1alpha1.CoreController,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(controllerLimit),
+					},
+				},
+				{
+					ComponentName: operatorv1alpha1.Webhook,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(webhookLimit),
+					},
+				},
+				{
+					ComponentName: operatorv1alpha1.CertController,
+					DeploymentConfigs: &operatorv1alpha1.DeploymentConfig{
+						RevisionHistoryLimit: ptr.To(certControllerLimit),
+					},
+				},
+			})
+
+			By("Updating the ExternalSecretsConfig with custom revision history limits")
+			err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+				existingCR := &operatorv1alpha1.ExternalSecretsConfig{}
+				if err := runtimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, existingCR); err != nil {
+					return err
+				}
+				updatedCR := existingCR.DeepCopy()
+				updatedCR.Spec.ControllerConfig.ComponentConfigs = revisionLimitConfigs
+				return runtimeClient.Update(ctx, updatedCR)
+			})
+			Expect(err).NotTo(HaveOccurred(), "should update ExternalSecretsConfig with custom revision history limits")
 
 			By("Waiting for pods to be ready after config update")
 			Expect(utils.VerifyOperandPodsReady(ctx, clientset, operandNamespace, esc)).To(Succeed())
