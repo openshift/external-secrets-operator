@@ -67,11 +67,11 @@ The `hack/update-external-secrets-manifests.sh` script:
 - Strips Helm labels, relabels `managed-by`
 - Customizes core deployment (disables leader election, cluster-store/push-secret reconcilers)
 - Refreshes helm-rendered files under `bindata/operands/external-secrets/` (preserves `namespace_external-secrets.yml` and `certificate_bitwarden-tls-certs.yml`)
-- Network policies live under `bindata/operator/networkpolicies/` and are not touched by the script
+- Network policies live under `bindata/operator/networkpolicies/`, and the cert-controller webhook Secret Role lives under `bindata/operator/rbac/`. Neither is touched by the script.
 
 ### 2. Add a New Managed Resource Type
 
-1. Add bindata YAML to `bindata/operands/external-secrets/` (or `bindata/operator/networkpolicies/` for operator-owned NPs)
+1. Add bindata YAML to `bindata/operands/external-secrets/` (or `bindata/operator/` for operator-owned manifests such as network policies and the cert-controller webhook Secret Role)
 2. Run `make update-bindata` so `pkg/operator/assets/bindata.go` picks up the new asset
 3. Add asset name constant in `pkg/controller/external_secrets/constants.go`
 4. Add `Decode*ObjBytes` function in `pkg/controller/common/utils.go`

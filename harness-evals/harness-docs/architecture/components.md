@@ -37,7 +37,9 @@ pkg/operator/
 pkg/version/                           # Build-time ldflags (commit, version, date)
 bindata/
 ├── operands/external-secrets/         # Helm-rendered + operator-preserved operand YAML
-└── operator/networkpolicies/          # Operator-owned NetworkPolicy YAML
+└── operator/
+    ├── networkpolicies/               # Operator-owned NetworkPolicy YAML
+    └── rbac/                          # Operator-owned cert-controller webhook Secret Role
 config/                                # CRDs, RBAC, manager deployment, samples, console
 bundle/                                # OLM bundle (CRDs, metadata, console quickstarts)
 hack/                                  # Build/update scripts
@@ -161,7 +163,7 @@ Operand manifests are sourced from upstream Helm charts, processed by `hack/upda
 upstream Helm chart → helm template (cert-manager enabled + disabled variants)
   → strip Helm labels → relabel managed-by → split into individual YAML files
   → bindata/operands/external-secrets/ (preserves operator-owned namespace + bitwarden cert)
-  → bindata/operator/networkpolicies/ (unchanged by update script)
+  → bindata/operator/networkpolicies/ and bindata/operator/rbac/ (unchanged by update script)
   → openshift/build-machinery-go add-bindata → pkg/operator/assets/bindata.go (DO NOT EDIT)
 ```
 

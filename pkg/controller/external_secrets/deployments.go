@@ -465,7 +465,7 @@ func updateCertControllerContainerSpec(deployment *appsv1.Deployment, image, log
 		"--crd-requeue-interval=5m",
 		"--service-name=external-secrets-webhook",
 		fmt.Sprintf("--service-namespace=%s", namespace),
-		"--secret-name=external-secrets-webhook",
+		fmt.Sprintf("--secret-name=%s", webhookTLSSecretName),
 		fmt.Sprintf("--secret-namespace=%s", namespace),
 		"--metrics-addr=:8080",
 		"--healthz-addr=:8081",

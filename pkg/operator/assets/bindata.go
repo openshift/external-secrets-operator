@@ -33,6 +33,8 @@
 // bindata/operator/networkpolicies/allow-api-server-egress-for-webhook-traffic.yml
 // bindata/operator/networkpolicies/allow-dns.yml
 // bindata/operator/networkpolicies/deny-all.yml
+// bindata/operator/rbac/role_external-secrets-cert-controller.yml
+// bindata/operator/rbac/rolebinding_external-secrets-cert-controller.yml
 package assets
 
 import (
@@ -241,23 +243,6 @@ rules:
       - "events"
     verbs:
       - "create"
-      - "patch"
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    resourceNames:
-      - "external-secrets-webhook"
-    verbs:
-      - "update"
       - "patch"
   - apiGroups:
       - "coordination.k8s.io"
@@ -1822,6 +1807,83 @@ func operatorNetworkpoliciesDenyAllYml() (*asset, error) {
 	return a, nil
 }
 
+var _operatorRbacRole_externalSecretsCertControllerYml = []byte(`---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: external-secrets-cert-controller
+  namespace: external-secrets
+  labels:
+    app.kubernetes.io/name: external-secrets-cert-controller
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+rules:
+  # The cert-controller only Get/Updates this Secret in the operand namespace.
+  # list and watch are omitted because resourceNames does not restrict them.
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    resourceNames:
+      - "external-secrets-webhook"
+    verbs:
+      - "get"
+      - "update"
+      - "patch"
+`)
+
+func operatorRbacRole_externalSecretsCertControllerYmlBytes() ([]byte, error) {
+	return _operatorRbacRole_externalSecretsCertControllerYml, nil
+}
+
+func operatorRbacRole_externalSecretsCertControllerYml() (*asset, error) {
+	bytes, err := operatorRbacRole_externalSecretsCertControllerYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/rbac/role_external-secrets-cert-controller.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorRbacRolebinding_externalSecretsCertControllerYml = []byte(`---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: external-secrets-cert-controller
+  namespace: external-secrets
+  labels:
+    app.kubernetes.io/name: external-secrets-cert-controller
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: external-secrets-cert-controller
+subjects:
+  - kind: ServiceAccount
+    name: external-secrets-cert-controller
+    namespace: external-secrets
+`)
+
+func operatorRbacRolebinding_externalSecretsCertControllerYmlBytes() ([]byte, error) {
+	return _operatorRbacRolebinding_externalSecretsCertControllerYml, nil
+}
+
+func operatorRbacRolebinding_externalSecretsCertControllerYml() (*asset, error) {
+	bytes, err := operatorRbacRolebinding_externalSecretsCertControllerYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/rbac/rolebinding_external-secrets-cert-controller.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
 // Asset loads and returns the asset for the given name.
 // It returns an error if the asset could not be found or
 // could not be loaded.
@@ -1907,6 +1969,8 @@ var _bindata = map[string]func() (*asset, error){
 	"operator/networkpolicies/allow-api-server-egress-for-webhook-traffic.yml":             operatorNetworkpoliciesAllowApiServerEgressForWebhookTrafficYml,
 	"operator/networkpolicies/allow-dns.yml":                                               operatorNetworkpoliciesAllowDnsYml,
 	"operator/networkpolicies/deny-all.yml":                                                operatorNetworkpoliciesDenyAllYml,
+	"operator/rbac/role_external-secrets-cert-controller.yml":                              operatorRbacRole_externalSecretsCertControllerYml,
+	"operator/rbac/rolebinding_external-secrets-cert-controller.yml":                       operatorRbacRolebinding_externalSecretsCertControllerYml,
 }
 
 // AssetDir returns the file names below a certain
@@ -1991,6 +2055,10 @@ var _bintree = &bintree{nil, map[string]*bintree{
 			"allow-api-server-egress-for-webhook-traffic.yml":         {operatorNetworkpoliciesAllowApiServerEgressForWebhookTrafficYml, map[string]*bintree{}},
 			"allow-dns.yml": {operatorNetworkpoliciesAllowDnsYml, map[string]*bintree{}},
 			"deny-all.yml":  {operatorNetworkpoliciesDenyAllYml, map[string]*bintree{}},
+		}},
+		"rbac": {nil, map[string]*bintree{
+			"role_external-secrets-cert-controller.yml":        {operatorRbacRole_externalSecretsCertControllerYml, map[string]*bintree{}},
+			"rolebinding_external-secrets-cert-controller.yml": {operatorRbacRolebinding_externalSecretsCertControllerYml, map[string]*bintree{}},
 		}},
 	}},
 }}

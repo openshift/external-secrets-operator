@@ -83,5 +83,13 @@ rm ${MANIFESTS_PATH}/customresourcedefinition_fakes.generators.external-secrets.
 mv ${MANIFESTS_PATH}/customresourcedefinition_* config/crd/bases/
 mv ${MANIFESTS_PATH}/*.yml "${OPERAND_BINDATA}"
 
+# Upstream grants the cert-controller cluster-wide secrets get/list/watch, plus
+# update/patch on a secret name in every namespace. The controller only Get/Updates
+# external-secrets-webhook in the operand namespace. That access is the Role under
+# bindata/operator/rbac/. list/watch cannot be limited by resourceNames, so drop
+# every secrets rule from the chart-rendered ClusterRole.
+./bin/yq -i 'del(.rules[] | select(.resources[] == "secrets"))' \
+	"${OPERAND_BINDATA}/clusterrole_external-secrets-cert-controller.yml"
+
 # Clean up
 rm -r ${MANIFESTS_PATH}
