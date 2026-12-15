@@ -83,5 +83,9 @@ rm ${MANIFESTS_PATH}/customresourcedefinition_fakes.generators.external-secrets.
 mv ${MANIFESTS_PATH}/customresourcedefinition_* config/crd/bases/
 mv ${MANIFESTS_PATH}/*.yml "${OPERAND_BINDATA}"
 
+# Re-apply the downstream CEL hardening that the re-render above wiped out.
+echo "---- Patching operand CRD kubernetes-auth stanzas ----"
+YQ=./bin/yq ./hack/patch-operand-crd-kubernetes-auth.sh
+
 # Clean up
 rm -r ${MANIFESTS_PATH}
