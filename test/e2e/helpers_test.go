@@ -37,6 +37,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -63,17 +64,50 @@ func ensureExternalSecretsConfigReady(ctx context.Context) error {
 		return fmt.Errorf("suite clients not initialized")
 	}
 
+	escName := common.ExternalSecretsConfigObjectName
 	esc := &operatorv1alpha1.ExternalSecretsConfig{}
-	err := suiteRuntimeClient.Get(ctx, client.ObjectKey{Name: common.ExternalSecretsConfigObjectName}, esc)
-	if err != nil {
-		if !k8serrors.IsNotFound(err) {
-			return err
-		}
+	err := suiteRuntimeClient.Get(ctx, client.ObjectKey{Name: escName}, esc)
+	switch {
+	case err == nil && esc.DeletionTimestamp != nil:
+		GinkgoWriter.Printf("ExternalSecretsConfig %s still terminating (finalizers=%v); deleting suite must wait for full removal\n",
+			escName, esc.Finalizers)
+		return fmt.Errorf("ExternalSecretsConfig %s is still terminating (finalizers=%v); refusing to recreate",
+			escName, esc.Finalizers)
+	case k8serrors.IsNotFound(err):
+		By(fmt.Sprintf("ExternalSecretsConfig %s not found; creating", escName))
 		loader := utils.NewDynamicResourceLoader(ctx, &testing.T{})
 		loader.CreateFromFile(testassets.ReadFile, externalSecretsFile, "")
+	case err != nil:
+		return err
 	}
 
-	return utils.WaitForExternalSecretsConfigReady(ctx, suiteDynamicClient, common.ExternalSecretsConfigObjectName, 2*time.Minute)
+	return utils.WaitForExternalSecretsConfigReady(ctx, suiteDynamicClient, escName, 2*time.Minute)
+}
+
+// waitForExternalSecretsConfigGone polls until the cluster ExternalSecretsConfig is NotFound.
+func waitForExternalSecretsConfigGone(ctx context.Context, name string, timeout time.Duration) error {
+	var lastFinalizers []string
+	err := wait.PollUntilContextTimeout(ctx, 2*time.Second, timeout, true, func(ctx context.Context) (bool, error) {
+		esc := &operatorv1alpha1.ExternalSecretsConfig{}
+		getErr := suiteRuntimeClient.Get(ctx, client.ObjectKey{Name: name}, esc)
+		if k8serrors.IsNotFound(getErr) {
+			return true, nil
+		}
+		if getErr != nil {
+			return false, nil
+		}
+		lastFinalizers = append([]string(nil), esc.Finalizers...)
+		GinkgoWriter.Printf("ExternalSecretsConfig %s still present (deletionTimestamp=%v, finalizers=%v)\n",
+			name, esc.DeletionTimestamp, esc.Finalizers)
+		return false, nil
+	})
+	if err != nil {
+		GinkgoWriter.Printf("ExternalSecretsConfig %s was not fully deleted within %s; remaining finalizers=%v\n",
+			name, timeout, lastFinalizers)
+		return fmt.Errorf("ExternalSecretsConfig %s still terminating after %s (finalizers=%v): %w",
+			name, timeout, lastFinalizers, err)
+	}
+	return nil
 }
 
 // resourceType defines a Kubernetes resource type to verify annotations on
