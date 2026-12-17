@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-logr/logr"
 	admissionregistrationv1 "k8s.io/api/admissionregistration/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -38,12 +39,17 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 				t.Helper()
 				gotPolicies := map[string]struct{}{}
 				gotBindings := map[string]struct{}{}
-				createCount := m.CreateCallCount()
-				for i := range createCount {
-					_, obj, _ := m.CreateArgsForCall(i)
+				for i := range m.PatchCallCount() {
+					_, obj, patch, _ := m.PatchArgsForCall(i)
+					if patch.Type() != types.ApplyPatchType {
+						t.Errorf("patch type = %v, want %v", patch.Type(), types.ApplyPatchType)
+					}
 					switch created := obj.(type) {
 					case *admissionregistrationv1.ValidatingAdmissionPolicy:
 						gotPolicies[created.GetName()] = struct{}{}
+						if created.APIVersion == "" || created.Kind == "" {
+							t.Errorf("policy %s apply patch is missing TypeMeta", created.GetName())
+						}
 						if created.GetLabels()[ManagedResourceLabelKey] != ManagedResourceLabelValue {
 							t.Errorf("policy %s missing managed label", created.GetName())
 						}
@@ -60,6 +66,15 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 								if rule.Scope == nil || *rule.Scope != admissionregistrationv1.AllScopes {
 									t.Errorf("policy %s rule scope = %v", created.GetName(), rule.Scope)
 								}
+							}
+							// The API server defaults both selectors to an empty selector. A manifest
+							// that leaves them unset never matches what the server stored, so every
+							// reconcile sees drift and rewrites the policy. test/apis covers the
+							// round-trip against a real API server; this keeps the fast suite honest
+							// when a new provider policy is added.
+							if created.Spec.MatchConstraints.NamespaceSelector == nil || created.Spec.MatchConstraints.ObjectSelector == nil {
+								t.Errorf("policy %s must set matchConstraints.namespaceSelector and .objectSelector explicitly, got %+v",
+									created.GetName(), created.Spec.MatchConstraints)
 							}
 						}
 						if created.GetName() == "eso-vault-require-explicit-k8s-auth" {
@@ -79,7 +94,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 							t.Errorf("binding %s validationActions = %v", created.GetName(), created.Spec.ValidationActions)
 						}
 					default:
-						t.Errorf("unexpected create %T", obj)
+						t.Errorf("unexpected apply %T", obj)
 					}
 				}
 				for _, assetName := range staticValidatingAdmissionPolicyAssetNames() {
@@ -95,7 +110,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 					}
 				}
 				if len(gotPolicies) != len(staticValidatingAdmissionPolicyAssetNames()) || len(gotBindings) != len(staticValidatingAdmissionPolicyBindingAssetNames()) {
-					t.Errorf("created %d policies and %d bindings", len(gotPolicies), len(gotBindings))
+					t.Errorf("applied %d policies and %d bindings", len(gotPolicies), len(gotBindings))
 				}
 			},
 		},
@@ -119,8 +134,11 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
 				want := len(staticValidatingAdmissionPolicyAssetNames()) + len(staticValidatingAdmissionPolicyBindingAssetNames())
-				if m.UpdateWithRetryCallCount() != want {
-					t.Errorf("UpdateWithRetry calls = %d, want %d", m.UpdateWithRetryCallCount(), want)
+				if m.PatchCallCount() != want {
+					t.Errorf("Patch calls = %d, want %d", m.PatchCallCount(), want)
+				}
+				if m.CreateCallCount() != 0 || m.UpdateWithRetryCallCount() != 0 {
+					t.Errorf("Create calls = %d, UpdateWithRetry calls = %d, want none", m.CreateCallCount(), m.UpdateWithRetryCallCount())
 				}
 			},
 		},
@@ -144,8 +162,8 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				if m.UpdateWithRetryCallCount() != 0 {
-					t.Errorf("UpdateWithRetry calls = %d, want 0", m.UpdateWithRetryCallCount())
+				if m.PatchCallCount() != 0 {
+					t.Errorf("Patch calls = %d, want 0", m.PatchCallCount())
 				}
 			},
 		},
@@ -162,22 +180,22 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			wantErr: "failed to check existence of validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
 		},
 		{
-			name: "policy create failure stops reconciliation",
+			name: "policy apply failure on create stops reconciliation",
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
 				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
 					return false, nil
 				})
-				m.CreateCalls(func(ctx context.Context, obj client.Object, opts ...client.CreateOption) error {
+				m.PatchCalls(func(ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
 					if policy, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicy); ok && policy.GetName() == "eso-vault-require-explicit-k8s-auth" {
 						return commontest.ErrTestClient
 					}
 					return nil
 				})
 			},
-			wantErr: "failed to create ValidatingAdmissionPolicy eso-vault-require-explicit-k8s-auth: test client error",
+			wantErr: "failed to apply validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
 		},
 		{
-			name: "policy update failure stops reconciliation",
+			name: "policy apply failure on update stops reconciliation",
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
 				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
 					if fetched, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicy); ok {
@@ -187,14 +205,14 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 					}
 					return true, nil
 				})
-				m.UpdateWithRetryCalls(func(ctx context.Context, obj client.Object, opts ...client.UpdateOption) error {
+				m.PatchCalls(func(ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
 					if _, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicy); ok {
 						return commontest.ErrTestClient
 					}
 					return nil
 				})
 			},
-			wantErr: "failed to update validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
+			wantErr: "failed to apply validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
 		},
 		{
 			name: "binding existence check failure is returned after policies",
@@ -229,17 +247,17 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				if m.CreateCallCount() == 0 {
-					t.Fatal("expected creates")
+				if m.PatchCallCount() == 0 {
+					t.Fatal("expected applies")
 				}
-				_, obj, _ := m.CreateArgsForCall(0)
+				_, obj, _, _ := m.PatchArgsForCall(0)
 				if obj.GetAnnotations()["security/policy-type"] != "vap" {
 					t.Errorf("annotations = %v", obj.GetAnnotations())
 				}
 			},
 		},
 		{
-			name:              "only listed providers are created",
+			name:              "listed providers deny and unlisted providers audit",
 			restrictProviders: "vault, gcp, ibm",
 			applyRestriction:  true,
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
@@ -249,81 +267,60 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				enabled := providerPolicyNames(secretStoreAuthProviderVault, secretStoreAuthProviderGCP, secretStoreAuthProviderIBM)
-				if m.DeleteCallCount() != 0 {
-					t.Errorf("Delete calls = %d, want 0", m.DeleteCallCount())
-				}
-				if m.CreateCallCount() != len(enabled)*2 {
-					t.Errorf("Create calls = %d, want %d", m.CreateCallCount(), len(enabled)*2)
-				}
-				for i := range m.CreateCallCount() {
-					_, obj, _ := m.CreateArgsForCall(i)
-					if _, ok := enabled[obj.GetName()]; !ok {
-						t.Errorf("created unlisted provider object %s", obj.GetName())
-					}
-				}
+				assertValidationActions(t, m,
+					providerPolicyNames(secretStoreAuthProviderVault, secretStoreAuthProviderGCP, secretStoreAuthProviderIBM))
 			},
 		},
 		{
-			name:              "unlisted providers are removed",
+			name:              "provider names are matched case insensitively",
 			restrictProviders: "Vault,GCP,IBM",
 			applyRestriction:  true,
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
-				enabled := providerPolicyNames(secretStoreAuthProviderVault, secretStoreAuthProviderGCP, secretStoreAuthProviderIBM)
 				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
-					if _, ok := enabled[key.Name]; ok {
-						return false, nil
-					}
-					obj.SetName(key.Name)
-					return true, nil
+					return false, nil
 				})
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				enabled := providerPolicyNames(secretStoreAuthProviderVault, secretStoreAuthProviderGCP, secretStoreAuthProviderIBM)
-				disabled := disabledProviderPolicyNames(enabled)
-				if m.CreateCallCount() != len(enabled)*2 {
-					t.Errorf("Create calls = %d, want %d", m.CreateCallCount(), len(enabled)*2)
-				}
-				if m.DeleteCallCount() != len(disabled)*2 {
-					t.Errorf("Delete calls = %d, want %d", m.DeleteCallCount(), len(disabled)*2)
-				}
-				deleted := map[string]int{}
-				for i := range m.DeleteCallCount() {
-					_, obj, _ := m.DeleteArgsForCall(i)
-					if _, ok := disabled[obj.GetName()]; !ok {
-						t.Errorf("deleted listed provider object %s", obj.GetName())
-					}
-					deleted[obj.GetName()]++
-				}
-				for name := range disabled {
-					if deleted[name] != 2 {
-						t.Errorf("deleted %s %d times, want policy and binding", name, deleted[name])
-					}
-				}
+				assertValidationActions(t, m,
+					providerPolicyNames(secretStoreAuthProviderVault, secretStoreAuthProviderGCP, secretStoreAuthProviderIBM))
 			},
 		},
 		{
-			name:              "removing an unlisted provider fails when delete fails",
+			name:              "a provider dropped from the list is downgraded, never deleted",
 			restrictProviders: secretStoreAuthProviderVault,
 			applyRestriction:  true,
-			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
-				enabled := providerPolicyNames(secretStoreAuthProviderVault)
-				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
-					if _, ok := enabled[key.Name]; ok {
-						return false, nil
+			preReq:            installedAndEnforcing,
+			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
+				t.Helper()
+				if m.DeleteCallCount() != 0 {
+					t.Errorf("Delete calls = %d, want 0; a deselected provider must be downgraded, not removed", m.DeleteCallCount())
+				}
+				// vault is still listed and already enforcing, so only the six downgraded
+				// bindings are rewritten and no policy changes.
+				assertBindingsApplied(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets())-1)
+				for i := range m.PatchCallCount() {
+					_, obj, _, _ := m.PatchArgsForCall(i)
+					if obj.GetName() == "eso-vault-require-explicit-k8s-auth" {
+						t.Errorf("vault is listed and already enforcing, it must not be rewritten")
 					}
-					obj.SetName(key.Name)
-					return true, nil
-				})
-				m.DeleteCalls(func(ctx context.Context, obj client.Object, opts ...client.DeleteOption) error {
-					return commontest.ErrTestClient
-				})
+				}
 			},
-			wantErr: "failed to delete validating admission policy binding eso-akeyless-require-explicit-k8s-auth: test client error",
 		},
 		{
-			name:              "none creates no policies",
+			name:              "an audited provider is restored to deny when it is listed again",
+			restrictProviders: RestrictSecretStoreAuthProvidersDefault,
+			applyRestriction:  true,
+			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
+				installedWithBindingAction(m, admissionregistrationv1.Audit)
+			},
+			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
+				t.Helper()
+				assertBindingsApplied(t, m, admissionregistrationv1.Deny, len(staticValidatingAdmissionPolicyAssets()))
+			},
+		},
+		{
+			name:              "none audits every provider instead of removing it",
 			restrictProviders: RestrictSecretStoreAuthProvidersNone,
 			applyRestriction:  true,
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
@@ -333,30 +330,23 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				if m.CreateCallCount() != 0 || m.DeleteCallCount() != 0 {
-					t.Errorf("Create calls = %d, Delete calls = %d, want none", m.CreateCallCount(), m.DeleteCallCount())
+				if m.DeleteCallCount() != 0 {
+					t.Errorf("Delete calls = %d, want 0", m.DeleteCallCount())
 				}
+				assertValidationActions(t, m, map[string]struct{}{})
 			},
 		},
 		{
-			name:              "none removes installed policies",
+			name:              "none downgrades already installed policies",
 			restrictProviders: RestrictSecretStoreAuthProvidersNone,
 			applyRestriction:  true,
-			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
-				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
-					obj.SetName(key.Name)
-					return true, nil
-				})
-			},
+			preReq:            installedAndEnforcing,
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				wantDeletes := len(staticValidatingAdmissionPolicyAssets()) * 2
-				if m.CreateCallCount() != 0 {
-					t.Errorf("Create calls = %d, want 0", m.CreateCallCount())
+				if m.DeleteCallCount() != 0 {
+					t.Errorf("Delete calls = %d, want 0", m.DeleteCallCount())
 				}
-				if m.DeleteCallCount() != wantDeletes {
-					t.Errorf("Delete calls = %d, want %d", m.DeleteCallCount(), wantDeletes)
-				}
+				assertBindingsApplied(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets()))
 			},
 		},
 	}
@@ -367,11 +357,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			mock := &fakes.FakeCtrlClient{}
 			r.CtrlClient = mock
 			if tt.applyRestriction {
-				parsed, parseErr := ParseRestrictSecretStoreAuthProviders(tt.restrictProviders)
-				if parseErr != nil {
-					t.Fatalf("parse restriction: %v", parseErr)
-				}
-				r.restrictSecretStoreAuthProviders = parsed
+				r.restrictSecretStoreAuthProviders = ParseRestrictSecretStoreAuthProviders(tt.restrictProviders, logr.Discard())
 			}
 			if tt.preReq != nil {
 				tt.preReq(r, mock)
@@ -408,7 +394,6 @@ func TestParseRestrictSecretStoreAuthProviders(t *testing.T) {
 		wantAll  bool
 		wantNone bool
 		want     []string
-		wantErr  string
 	}{
 		{name: "empty is all", raw: "  ", wantAll: true},
 		{name: "all", raw: "all", wantAll: true},
@@ -424,59 +409,57 @@ func TestParseRestrictSecretStoreAuthProviders(t *testing.T) {
 			want: []string{secretStoreAuthProviderGCP, secretStoreAuthProviderIBM, secretStoreAuthProviderVault},
 		},
 		{
-			name:    "unknown provider",
-			raw:     "vault,not-a-provider",
-			wantErr: `unknown secret store auth providers "not-a-provider"`,
+			name: "unknown provider is ignored",
+			raw:  "vault,not-a-provider",
+			want: []string{secretStoreAuthProviderVault},
 		},
 		{
-			name:    "all cannot be combined",
+			name:    "only unknown providers falls back to all",
+			raw:     "not-a-provider,also-not-a-provider",
+			wantAll: true,
+		},
+		{
+			name:    "all combined with a provider falls back to all",
 			raw:     "all,vault",
-			wantErr: `"all" cannot be combined`,
+			wantAll: true,
 		},
 		{name: "none", raw: "none", wantNone: true},
 		{name: "none is case insensitive", raw: " NONE ", wantNone: true},
 		{
-			name:    "none cannot be combined",
+			name:    "none combined with a provider falls back to all",
 			raw:     "none,vault",
-			wantErr: `"none" cannot be combined`,
+			wantAll: true,
 		},
 		{
-			name:    "all and none cannot be combined",
+			name:    "all and none combined falls back to all",
 			raw:     "all,none",
-			wantErr: `"all" cannot be combined`,
+			wantAll: true,
 		},
 		{
-			name:    "empty list entry",
-			raw:     "vault,,gcp",
-			wantErr: "empty secret store auth provider",
+			name: "empty list entry is ignored",
+			raw:  "vault,,gcp",
+			want: []string{secretStoreAuthProviderGCP, secretStoreAuthProviderVault},
+		},
+		{
+			name:    "only empty list entries falls back to all",
+			raw:     " , ",
+			wantAll: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := ParseRestrictSecretStoreAuthProviders(tt.raw)
-			if tt.wantErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-					t.Fatalf("error = %v, want substring %q", err, tt.wantErr)
-				}
-				return
+			got := ParseRestrictSecretStoreAuthProviders(tt.raw, logr.Discard())
+			want := strings.Join(tt.want, ",")
+			switch {
+			case tt.wantAll:
+				want = RestrictSecretStoreAuthProvidersDefault
+			case tt.wantNone:
+				want = RestrictSecretStoreAuthProvidersNone
 			}
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if tt.wantAll || tt.wantNone {
-				want := RestrictSecretStoreAuthProvidersDefault
-				if tt.wantNone {
-					want = RestrictSecretStoreAuthProvidersNone
-				}
-				if FormatRestrictSecretStoreAuthProviders(got) != want {
-					t.Fatalf("providers = %s, want %s", FormatRestrictSecretStoreAuthProviders(got), want)
-				}
-				return
-			}
-			if FormatRestrictSecretStoreAuthProviders(got) != strings.Join(tt.want, ",") {
-				t.Fatalf("providers = %s, want %s", FormatRestrictSecretStoreAuthProviders(got), strings.Join(tt.want, ","))
+			if got.String() != want {
+				t.Fatalf("providers = %s, want %s", got, want)
 			}
 		})
 	}
@@ -498,18 +481,6 @@ func providerPolicyNames(providers ...string) map[string]struct{} {
 	return names
 }
 
-func disabledProviderPolicyNames(enabled map[string]struct{}) map[string]struct{} {
-	names := make(map[string]struct{})
-	for _, asset := range staticValidatingAdmissionPolicyAssets() {
-		name := common.DecodeValidatingAdmissionPolicyObjBytes(assets.MustAsset(asset.policyAsset)).GetName()
-		if _, ok := enabled[name]; ok {
-			continue
-		}
-		names[name] = struct{}{}
-	}
-	return names
-}
-
 func policyAssetByName(name string) string {
 	for _, assetName := range staticValidatingAdmissionPolicyAssetNames() {
 		if common.DecodeValidatingAdmissionPolicyObjBytes(assets.MustAsset(assetName)).GetName() == name {
@@ -526,4 +497,90 @@ func bindingAssetByName(name string) string {
 		}
 	}
 	panic("no validating admission policy binding asset for " + name)
+}
+
+// installedWithBindingAction stubs Exists so every policy and binding already exists and
+// matches bindata, with the bindings using action.
+func installedWithBindingAction(m *fakes.FakeCtrlClient, action admissionregistrationv1.ValidationAction) {
+	metadata := testResourceMetadata(commontest.TestExternalSecretsConfig())
+	m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
+		switch fetched := obj.(type) {
+		case *admissionregistrationv1.ValidatingAdmissionPolicy:
+			decoded := common.DecodeValidatingAdmissionPolicyObjBytes(assets.MustAsset(policyAssetByName(key.Name)))
+			common.ApplyResourceMetadata(decoded, metadata)
+			decoded.DeepCopyInto(fetched)
+		case *admissionregistrationv1.ValidatingAdmissionPolicyBinding:
+			decoded := common.DecodeValidatingAdmissionPolicyBindingObjBytes(assets.MustAsset(bindingAssetByName(key.Name)))
+			common.ApplyResourceMetadata(decoded, metadata)
+			decoded.Spec.ValidationActions = []admissionregistrationv1.ValidationAction{action}
+			decoded.DeepCopyInto(fetched)
+		}
+		return true, nil
+	})
+}
+
+// installedAndEnforcing is the steady state after a reconcile with the default selection:
+// every policy and binding exists, matches bindata, and denies.
+func installedAndEnforcing(_ *Reconciler, m *fakes.FakeCtrlClient) {
+	installedWithBindingAction(m, admissionregistrationv1.Deny)
+}
+
+// assertBindingsApplied checks that exactly wantApplies objects were applied, that all of
+// them are bindings, and that each carries action as its only validation action.
+func assertBindingsApplied(t *testing.T, m *fakes.FakeCtrlClient, action admissionregistrationv1.ValidationAction, wantApplies int) {
+	t.Helper()
+	if m.PatchCallCount() != wantApplies {
+		t.Errorf("Patch calls = %d, want %d", m.PatchCallCount(), wantApplies)
+	}
+	for i := range m.PatchCallCount() {
+		_, obj, _, _ := m.PatchArgsForCall(i)
+		binding, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicyBinding)
+		if !ok {
+			t.Errorf("unexpected apply of %T %s, only bindings should change", obj, obj.GetName())
+			continue
+		}
+		if len(binding.Spec.ValidationActions) != 1 || binding.Spec.ValidationActions[0] != action {
+			t.Errorf("binding %s validationActions = %v, want [%s]", binding.GetName(), binding.Spec.ValidationActions, action)
+		}
+	}
+}
+
+// assertValidationActions checks that every provider's policy and binding were applied, and
+// that a binding denies when its name is in enforced and audits otherwise.
+func assertValidationActions(t *testing.T, m *fakes.FakeCtrlClient, enforced map[string]struct{}) {
+	t.Helper()
+	wantApplies := len(staticValidatingAdmissionPolicyAssets()) * 2
+	if m.PatchCallCount() != wantApplies {
+		t.Errorf("Patch calls = %d, want %d", m.PatchCallCount(), wantApplies)
+	}
+
+	applied := make(map[string]admissionregistrationv1.ValidationAction, len(enforced))
+	for i := range m.PatchCallCount() {
+		_, obj, _, _ := m.PatchArgsForCall(i)
+		binding, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicyBinding)
+		if !ok {
+			continue
+		}
+		if len(binding.Spec.ValidationActions) != 1 {
+			t.Errorf("binding %s validationActions = %v, want exactly one", binding.GetName(), binding.Spec.ValidationActions)
+			continue
+		}
+		applied[binding.GetName()] = binding.Spec.ValidationActions[0]
+	}
+
+	for _, asset := range staticValidatingAdmissionPolicyAssets() {
+		name := common.DecodeValidatingAdmissionPolicyBindingObjBytes(assets.MustAsset(asset.bindingAsset)).GetName()
+		want := admissionregistrationv1.Audit
+		if _, ok := enforced[name]; ok {
+			want = admissionregistrationv1.Deny
+		}
+		got, ok := applied[name]
+		if !ok {
+			t.Errorf("binding %s was not applied", name)
+			continue
+		}
+		if got != want {
+			t.Errorf("binding %s validationActions = [%s], want [%s]", name, got, want)
+		}
+	}
 }
