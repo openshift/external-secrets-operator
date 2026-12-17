@@ -74,6 +74,8 @@ var (
 		&corev1.Service{},
 		&corev1.ServiceAccount{},
 		&webhook.ValidatingWebhookConfiguration{},
+		&webhook.ValidatingAdmissionPolicy{},
+		&webhook.ValidatingAdmissionPolicyBinding{},
 	}
 )
 
@@ -89,7 +91,8 @@ type Reconciler struct {
 	esm                   *operatorv1alpha1.ExternalSecretsManager
 	optionalResourcesList map[string]struct{}
 	proxyConfig           *operatorv1alpha1.ProxyConfig
-	now                   *common.Now
+	restrictSecretStoreAuthProviders SecretStoreAuthProviderSelection
+	now                              *common.Now
 }
 
 // Operator's own custom resources and leader-election leases.
@@ -108,6 +111,7 @@ type Reconciler struct {
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update
 // +kubebuilder:rbac:groups=cert-manager.io,resources=certificates;clusterissuers;issuers,verbs=get;list;watch;create;update
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch;create;update;delete
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,verbs=get;list;watch;create;update;delete
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch;create;update;patch
 
 // Permissions held by the operator so it can create the operand's RBAC and grant
