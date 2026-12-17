@@ -273,7 +273,7 @@ func (r *Reconciler) createOrApplyValidatingAdmissionPolicy(esc *operatorv1alpha
 // way, as an exception to the repository-wide UpdateWithRetry pattern. The operator's RBAC
 // for them is narrowed to the individual policy names it ships, and the RBAC authorizer
 // only honours resourceNames for requests that carry a name in the path — which create
-// requests do not. A named apply patch does, so the operator never needs the create verb
+// requests do not. A named apply patch does,
 // and stays unable to install arbitrary admission policies.
 //
 // Apply also subsumes createWithFallback: a policy that exists on the API server but is
