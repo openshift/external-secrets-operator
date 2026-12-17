@@ -73,6 +73,8 @@ var (
 		&corev1.Service{},
 		&corev1.ServiceAccount{},
 		&webhook.ValidatingWebhookConfiguration{},
+		&webhook.ValidatingAdmissionPolicy{},
+		&webhook.ValidatingAdmissionPolicyBinding{},
 	}
 )
 
@@ -80,15 +82,16 @@ var (
 type Reconciler struct {
 	operatorclient.CtrlClient
 
-	UncachedClient        operatorclient.CtrlClient
-	Scheme                *runtime.Scheme
-	ctx                   context.Context
-	eventRecorder         record.EventRecorder
-	log                   logr.Logger
-	esm                   *operatorv1alpha1.ExternalSecretsManager
-	optionalResourcesList map[string]struct{}
-	proxyConfig           *operatorv1alpha1.ProxyConfig
-	now                   *common.Now
+	UncachedClient                   operatorclient.CtrlClient
+	Scheme                           *runtime.Scheme
+	ctx                              context.Context
+	eventRecorder                    record.EventRecorder
+	log                              logr.Logger
+	esm                              *operatorv1alpha1.ExternalSecretsManager
+	optionalResourcesList            map[string]struct{}
+	proxyConfig                      *operatorv1alpha1.ProxyConfig
+	restrictSecretStoreAuthProviders SecretStoreAuthProviderSelection
+	now                              *common.Now
 }
 
 // +kubebuilder:rbac:groups=operator.openshift.io,resources=externalsecretsconfigs,verbs=get;list;watch;create;update;patch
@@ -103,6 +106,7 @@ type Reconciler struct {
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=get;list;watch;create;update
 // +kubebuilder:rbac:groups=cert-manager.io,resources=certificates;clusterissuers;issuers,verbs=get;list;watch;create;update
 // +kubebuilder:rbac:groups=networking.k8s.io,resources=networkpolicies,verbs=get;list;watch;create;update;delete
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,verbs=get;list;watch;create;update;delete
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch;create;update;patch
 
 // +kubebuilder:rbac:groups="",resources=endpoints,verbs=get;list;watch

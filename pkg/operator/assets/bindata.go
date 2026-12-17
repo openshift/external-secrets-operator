@@ -33,6 +33,20 @@
 // bindata/external-secrets/resources/serviceaccount_external-secrets.yml
 // bindata/external-secrets/resources/validatingwebhookconfiguration_externalsecret-validate.yml
 // bindata/external-secrets/resources/validatingwebhookconfiguration_secretstore-validate.yml
+// bindata/operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth.yml
+// bindata/operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref.yml
+// bindata/operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig.yml
+// bindata/operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth.yml
+// bindata/operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth.yml
+// bindata/operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref.yml
+// bindata/operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth-binding.yml
+// bindata/operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth.yml
 package assets
 
 import (
@@ -1798,6 +1812,549 @@ func externalSecretsResourcesValidatingwebhookconfiguration_secretstoreValidateY
 	return a, nil
 }
 
+var _operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-akeyless-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-akeyless-require-explicit-k8s-auth
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-akeyless-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  variables:
+    - name: akeylessK8sAuth
+      expression: >-
+        has(object.spec) && has(object.spec.provider) && has(object.spec.provider.akeyless)
+          && has(object.spec.provider.akeyless.auth)
+          && has(object.spec.provider.akeyless.auth.kubernetesAuth)
+          ? object.spec.provider.akeyless.auth.kubernetesAuth : null
+    - name: ambient
+      expression: >-
+        variables.akeylessK8sAuth != null
+          && !has(variables.akeylessK8sAuth.secretRef)
+          && !has(variables.akeylessK8sAuth.serviceAccountRef)
+  validations:
+    - expression: "!variables.ambient"
+      reason: Forbidden
+      message: >-
+        Akeyless Kubernetes auth on a SecretStore requires secretRef or
+        serviceAccountRef; otherwise use a ClusterSecretStore.
+`)
+
+func operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-crd-deny-namespaced-authref
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-crd-deny-namespaced-authref
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-crd-deny-namespaced-authref
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.crd)
+          && has(object.spec.provider.crd.authRef))
+      reason: Forbidden
+      message: >-
+        CRD authRef is not allowed on a SecretStore; use inline auth or a
+        ClusterSecretStore.
+`)
+
+func operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-gcp-deny-namespaced-wif-credconfig
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-gcp-deny-namespaced-wif-credconfig
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-gcp-deny-namespaced-wif-credconfig
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.gcpsm)
+          && has(object.spec.provider.gcpsm.auth)
+          && has(object.spec.provider.gcpsm.auth.workloadIdentityFederation)
+          && has(object.spec.provider.gcpsm.auth.workloadIdentityFederation.credConfig))
+      reason: Forbidden
+      message: >-
+        GCP workloadIdentityFederation.credConfig is not allowed on a SecretStore;
+        use serviceAccountRef or a ClusterSecretStore.
+`)
+
+func operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-ibm-deny-namespaced-container-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-ibm-deny-namespaced-container-auth
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-ibm-deny-namespaced-container-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.ibm)
+          && has(object.spec.provider.ibm.auth)
+          && has(object.spec.provider.ibm.auth.containerAuth))
+      reason: Forbidden
+      message: >-
+        IBM containerAuth is not allowed on a SecretStore; use a ClusterSecretStore
+        or secretRef auth.
+`)
+
+func operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-infisical-deny-namespaced-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-infisical-deny-namespaced-k8s-auth
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-infisical-deny-namespaced-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.infisical)
+          && has(object.spec.provider.infisical.auth)
+          && has(object.spec.provider.infisical.auth.kubernetesAuthCredentials))
+      reason: Forbidden
+      message: >-
+        Infisical kubernetesAuthCredentials is not allowed on a SecretStore;
+        use a ClusterSecretStore.
+`)
+
+func operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-kubernetes-deny-namespaced-authref
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-kubernetes-deny-namespaced-authref
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-kubernetes-deny-namespaced-authref
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.kubernetes)
+          && has(object.spec.provider.kubernetes.authRef))
+      reason: Forbidden
+      message: >-
+        Kubernetes authRef is not allowed on a SecretStore; use inline auth or a
+        ClusterSecretStore.
+`)
+
+func operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-vault-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-vault-require-explicit-k8s-auth
+  validationActions: [Deny]
+`)
+
+func operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth-binding.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
+var _operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYml = []byte(`apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-vault-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+      - apiGroups: ["generators.external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["vaultdynamicsecrets"]
+        scope: "*"
+  variables:
+    - name: vaultK8sAuth
+      expression: >-
+        has(object.spec) && has(object.spec.provider) && has(object.spec.provider.vault)
+          && has(object.spec.provider.vault.auth) && has(object.spec.provider.vault.auth.kubernetes)
+          ? object.spec.provider.vault.auth.kubernetes
+          : (has(object.spec) && has(object.spec.provider) && has(object.spec.provider.auth)
+               && has(object.spec.provider.auth.kubernetes)
+               ? object.spec.provider.auth.kubernetes
+               : null)
+    - name: ambient
+      expression: >-
+        variables.vaultK8sAuth != null
+          && !has(variables.vaultK8sAuth.secretRef)
+          && !has(variables.vaultK8sAuth.serviceAccountRef)
+  validations:
+    - expression: "!variables.ambient"
+      reason: Forbidden
+      messageExpression: >-
+        'Vault Kubernetes auth on this ' + request.kind.kind +
+        ' requires secretRef or serviceAccountRef; otherwise use a ClusterSecretStore.'
+`)
+
+func operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYmlBytes() ([]byte, error) {
+	return _operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYml, nil
+}
+
+func operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYml() (*asset, error) {
+	bytes, err := operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYmlBytes()
+	if err != nil {
+		return nil, err
+	}
+
+	info := bindataFileInfo{name: "operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth.yml", size: 0, mode: os.FileMode(0), modTime: time.Unix(0, 0)}
+	a := &asset{bytes: bytes, info: info}
+	return a, nil
+}
+
 // Asset loads and returns the asset for the given name.
 // It returns an error if the asset could not be found or
 // could not be loaded.
@@ -1883,6 +2440,20 @@ var _bindata = map[string]func() (*asset, error){
 	"external-secrets/resources/serviceaccount_external-secrets.yml":                          externalSecretsResourcesServiceaccount_externalSecretsYml,
 	"external-secrets/resources/validatingwebhookconfiguration_externalsecret-validate.yml":   externalSecretsResourcesValidatingwebhookconfiguration_externalsecretValidateYml,
 	"external-secrets/resources/validatingwebhookconfiguration_secretstore-validate.yml":      externalSecretsResourcesValidatingwebhookconfiguration_secretstoreValidateYml,
+	"operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth-binding.yml": operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYml,
+	"operator/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth.yml":         operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYml,
+	"operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref-binding.yml":        operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYml,
+	"operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref.yml":                operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYml,
+	"operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig-binding.yml": operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYml,
+	"operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig.yml":         operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYml,
+	"operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth-binding.yml": operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYml,
+	"operator/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth.yml":         operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYml,
+	"operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth-binding.yml": operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYml,
+	"operator/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth.yml":         operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYml,
+	"operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref-binding.yml": operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYml,
+	"operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref.yml":         operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYml,
+	"operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth-binding.yml":    operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYml,
+	"operator/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth.yml":            operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYml,
 }
 
 // AssetDir returns the file names below a certain
@@ -1963,6 +2534,24 @@ var _bintree = &bintree{nil, map[string]*bintree{
 			"serviceaccount_external-secrets.yml":                        {externalSecretsResourcesServiceaccount_externalSecretsYml, map[string]*bintree{}},
 			"validatingwebhookconfiguration_externalsecret-validate.yml": {externalSecretsResourcesValidatingwebhookconfiguration_externalsecretValidateYml, map[string]*bintree{}},
 			"validatingwebhookconfiguration_secretstore-validate.yml":    {externalSecretsResourcesValidatingwebhookconfiguration_secretstoreValidateYml, map[string]*bintree{}},
+		}},
+	}},
+	"operator": {nil, map[string]*bintree{
+		"validatingadmissionpolicies": {nil, map[string]*bintree{
+			"eso-akeyless-require-explicit-k8s-auth-binding.yml": {operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthBindingYml, map[string]*bintree{}},
+			"eso-akeyless-require-explicit-k8s-auth.yml":         {operatorValidatingadmissionpoliciesEsoAkeylessRequireExplicitK8sAuthYml, map[string]*bintree{}},
+			"eso-crd-deny-namespaced-authref-binding.yml":        {operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefBindingYml, map[string]*bintree{}},
+			"eso-crd-deny-namespaced-authref.yml":                {operatorValidatingadmissionpoliciesEsoCrdDenyNamespacedAuthrefYml, map[string]*bintree{}},
+			"eso-gcp-deny-namespaced-wif-credconfig-binding.yml": {operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigBindingYml, map[string]*bintree{}},
+			"eso-gcp-deny-namespaced-wif-credconfig.yml":         {operatorValidatingadmissionpoliciesEsoGcpDenyNamespacedWifCredconfigYml, map[string]*bintree{}},
+			"eso-ibm-deny-namespaced-container-auth-binding.yml": {operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthBindingYml, map[string]*bintree{}},
+			"eso-ibm-deny-namespaced-container-auth.yml":         {operatorValidatingadmissionpoliciesEsoIbmDenyNamespacedContainerAuthYml, map[string]*bintree{}},
+			"eso-infisical-deny-namespaced-k8s-auth-binding.yml": {operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthBindingYml, map[string]*bintree{}},
+			"eso-infisical-deny-namespaced-k8s-auth.yml":         {operatorValidatingadmissionpoliciesEsoInfisicalDenyNamespacedK8sAuthYml, map[string]*bintree{}},
+			"eso-kubernetes-deny-namespaced-authref-binding.yml": {operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefBindingYml, map[string]*bintree{}},
+			"eso-kubernetes-deny-namespaced-authref.yml":         {operatorValidatingadmissionpoliciesEsoKubernetesDenyNamespacedAuthrefYml, map[string]*bintree{}},
+			"eso-vault-require-explicit-k8s-auth-binding.yml":    {operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthBindingYml, map[string]*bintree{}},
+			"eso-vault-require-explicit-k8s-auth.yml":            {operatorValidatingadmissionpoliciesEsoVaultRequireExplicitK8sAuthYml, map[string]*bintree{}},
 		}},
 	}},
 }}

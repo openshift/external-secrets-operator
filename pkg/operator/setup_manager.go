@@ -11,7 +11,10 @@ import (
 	esmcontroller "github.com/openshift/external-secrets-operator/pkg/controller/external_secrets_manager"
 )
 
-func StartControllers(ctx context.Context, mgr ctrl.Manager) error {
+// StartControllers registers the operator controllers on mgr.
+// restrictSecretStoreAuthProviders selects which SecretStore auth provider validating
+// admission policies are reconciled. The zero value selects every provider.
+func StartControllers(ctx context.Context, mgr ctrl.Manager, restrictSecretStoreAuthProviders escontroller.SecretStoreAuthProviderSelection) error {
 	logger := ctrl.Log.WithName("setup")
 
 	if err := esmcontroller.New(ctx, mgr).SetupWithManager(mgr); err != nil {
@@ -25,6 +28,7 @@ func StartControllers(ctx context.Context, mgr ctrl.Manager) error {
 		logger.Error(err, "failed to create controller", "controller", escontroller.ControllerName)
 		return err
 	}
+	externalSecretsConfig.SetRestrictSecretStoreAuthProviders(restrictSecretStoreAuthProviders)
 	if err = externalSecretsConfig.SetupWithManager(mgr); err != nil {
 		logger.Error(err, "failed to set up controller with manager",
 			"controller", escontroller.ControllerName)
