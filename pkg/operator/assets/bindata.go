@@ -1866,9 +1866,9 @@ spec:
     - name: akeylessK8sAuth
       expression: >-
         has(object.spec) && has(object.spec.provider) && has(object.spec.provider.akeyless)
-          && has(object.spec.provider.akeyless.auth)
-          && has(object.spec.provider.akeyless.auth.kubernetesAuth)
-          ? object.spec.provider.akeyless.auth.kubernetesAuth : null
+          && has(object.spec.provider.akeyless.authSecretRef)
+          && has(object.spec.provider.akeyless.authSecretRef.kubernetesAuth)
+          ? object.spec.provider.akeyless.authSecretRef.kubernetesAuth : null
     - name: ambient
       expression: >-
         variables.akeylessK8sAuth != null

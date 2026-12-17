@@ -17,6 +17,29 @@ import (
 	"github.com/openshift/external-secrets-operator/pkg/operator/assets"
 )
 
+func TestAkeylessPolicyReadsAuthSecretRef(t *testing.T) {
+	t.Parallel()
+
+	policy := common.DecodeValidatingAdmissionPolicyObjBytes(assets.MustAsset(akeylessRequireExplicitK8sAuthPolicyAssetName))
+	var expr string
+	for _, variable := range policy.Spec.Variables {
+		if variable.Name == "akeylessK8sAuth" {
+			expr = variable.Expression
+			break
+		}
+	}
+	if expr == "" {
+		t.Fatal("akeyless policy is missing the akeylessK8sAuth variable")
+	}
+	const want = "object.spec.provider.akeyless.authSecretRef.kubernetesAuth"
+	if !strings.Contains(expr, want) {
+		t.Fatalf("akeylessK8sAuth = %q, want it to read %s", expr, want)
+	}
+	if strings.Contains(expr, "akeyless.auth.") {
+		t.Fatalf("akeylessK8sAuth still reads akeyless.auth, which is not a SecretStore field: %s", expr)
+	}
+}
+
 func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 	tests := []struct {
 		name                        string
