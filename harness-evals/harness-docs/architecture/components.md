@@ -123,13 +123,14 @@ The ExternalSecrets reconciler maintains two Kubernetes clients:
 
 ### Update Strategy: NOT Server-Side Apply
 
-There is **no SSA usage** in this codebase. Full-resource updates use `UpdateWithRetry` (fresh Get, set ResourceVersion, Update). Metadata-only and annotation updates use JSON Patch or MergePatch instead.
+SSA is used for exactly one pair of resource types. Full-resource updates use `UpdateWithRetry` (fresh Get, set ResourceVersion, Update). Metadata-only and annotation updates use JSON Patch or MergePatch instead. ValidatingAdmissionPolicies and their bindings are the sole exception: they are written with a named apply patch so their RBAC can be `resourceNames`-restricted (see [ADR-0002](../../../docs/decisions/adr-0002-update-with-retry-over-ssa.md)).
 
 | Pattern | Used For | Code Reference |
 |---------|----------|---------------|
 | `UpdateWithRetry` | Full resource updates | `pkg/controller/client/client.go` |
 | `createWithFallback` | Create with AlreadyExists handling | `pkg/controller/external_secrets/controller.go` |
 | `patchResourceMetadata` | JSON Patch for metadata-only updates on co-managed resources (Secret, ConfigMap) | `pkg/controller/external_secrets/controller.go` |
+| `applyClusterObject` | Named server-side apply, ValidatingAdmissionPolicy and its binding only | `pkg/controller/external_secrets/validatingadmissionpolicy.go` |
 | MergePatch | CR annotation tracking, CRD annotator | `install_external_secrets.go`, `crd_annotator/controller.go` |
 
 ### Change Detection

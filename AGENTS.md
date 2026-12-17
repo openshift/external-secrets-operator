@@ -23,7 +23,7 @@ Manages the lifecycle of the upstream [external-secrets](https://github.com/exte
 
 ## Critical Patterns
 
-1. **NOT Server-Side Apply** — all updates use `UpdateWithRetry` (Get → set ResourceVersion → Update). Co-managed resources (Secret, ConfigMap) use `patchResourceMetadata` for metadata-only JSON Patch. Never introduce SSA.
+1. **NOT Server-Side Apply** — all updates use `UpdateWithRetry` (Get → set ResourceVersion → Update). Co-managed resources (Secret, ConfigMap) use `patchResourceMetadata` for metadata-only JSON Patch. Never introduce SSA, with one documented exception: ValidatingAdmissionPolicies and their bindings are applied with a named SSA patch so the operator's RBAC for them can be restricted with `resourceNames` — see [ADR-0002](docs/decisions/adr-0002-update-with-retry-over-ssa.md).
 2. **Bindata pipeline** — operand manifests are pre-rendered from upstream Helm charts at build time (`hack/update-external-secrets-manifests.sh`), embedded via `openshift/build-machinery-go`. `pkg/operator/assets/bindata.go` is generated — **never hand-edit**.
 3. **Immutable cert-manager fields** — `mode`, `injectAnnotations`, `issuerRef` in CertManagerConfig are immutable via CEL `self == oldSelf`. Network policy entries (name+componentName) also cannot be removed once added.
 

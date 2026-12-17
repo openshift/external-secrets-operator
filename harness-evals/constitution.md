@@ -36,7 +36,7 @@ All controllers use **`sigs.k8s.io/controller-runtime`** on **one** shared manag
 
 ### IV. Create-or-Update Reconciliation — Not SSA
 
-Operand resources are reconciled via **create-or-update with deep equality** (`createWithFallback`, `common.HasObjectChanged`, `UpdateWithRetry`). Co-managed resources (Secret, ConfigMap) use `patchResourceMetadata` for metadata-only JSON Patch. Do **not** introduce Server-Side Apply (`client.Apply`) or convert operand reconcilers to SSA-first patterns.
+Operand resources are reconciled via **create-or-update with deep equality** (`createWithFallback`, `common.HasObjectChanged`, `UpdateWithRetry`). Co-managed resources (Secret, ConfigMap) use `patchResourceMetadata` for metadata-only JSON Patch. Do **not** introduce Server-Side Apply (`client.Apply`) or convert operand reconcilers to SSA-first patterns. One exception is already granted: ValidatingAdmissionPolicies and their bindings use a named SSA patch so their RBAC can be `resourceNames`-restricted (see [ADR-0002](../docs/decisions/adr-0002-update-with-retry-over-ssa.md)); extending SSA anywhere else requires a constitution amendment.
 
 **Evidence:** `pkg/controller/external_secrets/install_external_secrets.go`, `pkg/controller/common/utils.go` — `HasObjectChanged()`; `pkg/controller/external_secrets/utils.go` — `patchResourceMetadata()` (JSON Patch).
 

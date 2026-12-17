@@ -284,9 +284,12 @@ func main() {
 		"Secret name containing the certificates for the metrics server which should be present in operator namespace. "+
 			"If not provided self-signed certificates will be used")
 	flag.StringVar(&restrictSecretStoreAuthProviders, "restrict-secretstore-auth-providers", escontroller.RestrictSecretStoreAuthProvidersDefault,
-		"SecretStore auth providers whose validating admission policies are enforced. "+
+		"SecretStore auth providers whose validating admission policies deny admission. "+
 			"Accepts all, none, or a comma-separated list such as vault,gcp,ibm. "+
 			"Valid providers are vault, akeyless, infisical, ibm, gcp, kubernetes, and crd. "+
+			"Every provider's policy is always installed; one that is not selected is "+
+			"downgraded to Audit rather than removed, so violations are still recorded. "+
+			"Unrecognised entries are ignored and fall back to all. "+
 			"Set with "+escontroller.RestrictSecretStoreAuthProvidersEnvVar+".")
 	flag.Parse()
 
@@ -295,13 +298,9 @@ func main() {
 
 	setupLog.Info("starting external-secrets-operator", "version", version.String())
 
-	secretStoreAuthProviders, err := escontroller.ParseRestrictSecretStoreAuthProviders(restrictSecretStoreAuthProviders)
-	if err != nil {
-		setupLog.Error(err, "invalid --restrict-secretstore-auth-providers")
-		os.Exit(1)
-	}
 	setupLog.Info("secret store auth provider admission policies",
-		"providers", escontroller.FormatRestrictSecretStoreAuthProviders(secretStoreAuthProviders))
+		"restrict-secretstore-auth-providers", restrictSecretStoreAuthProviders)
+	secretStoreAuthProviders := escontroller.ParseRestrictSecretStoreAuthProviders(restrictSecretStoreAuthProviders, setupLog)
 
 	// Create the cache builder with CRD checks
 	restConfig := ctrl.GetConfigOrDie()

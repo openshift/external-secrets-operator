@@ -28,8 +28,11 @@ KNOWN_VULNS_UNTIL="2027-01-01"
 #
 ## Below vulnerabilities are in the go packages, which doesn't impact the operator code and requires the fix to be available downstream.
 # - https://pkg.go.dev/vuln/GO-2026-6859 - HTTP/1 server crash due to MaxBytesReader header race in net/http
+# - https://pkg.go.dev/vuln/GO-2026-7052 - ReverseProxy trailer CPU use in net/http and golang.org/x/net/http2. Fixed in go1.26.12 and golang.org/x/net v0.64.0. CI builder rhel-9-golang-1.26-openshift-5.0 is still go1.26.10, and the module vendors x/net v0.60.0. Reachable through the controller-runtime client, not an operator reverse proxy.
+# - https://pkg.go.dev/vuln/GO-2026-7051 - IDNA hostname CPU use in net/http and golang.org/x/net/idna. Fixed in go1.26.12 and golang.org/x/net v0.64.0. Same toolchain and module versions as GO-2026-7052. Reachable through the Kubernetes HTTP client.
+# - https://pkg.go.dev/vuln/GO-2026-7049 - HTTPS proxy can observe a later HTTPS request after a plaintext HTTP request is pooled under the target host. Fixed in go1.26.12. Stdlib only; requires an https:// proxy plus a plaintext request on the same client.
 #
-KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-6859"
+KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-6859|GO-2026-7052|GO-2026-7051|GO-2026-7049"
 
 GOVULNCHECK_BIN="${1:-}"
 OUTPUT_DIR="${2:-}"

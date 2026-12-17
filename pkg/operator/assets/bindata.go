@@ -1878,6 +1878,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -1961,6 +1963,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -2034,6 +2038,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -2109,6 +2115,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -2183,6 +2191,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -2257,6 +2267,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]
@@ -2330,6 +2342,8 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
     resourceRules:
       - apiGroups: ["external-secrets.io"]
         apiVersions: ["*"]

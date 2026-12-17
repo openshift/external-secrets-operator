@@ -135,9 +135,10 @@ const (
 	// --restrict-secretstore-auth-providers. OLM copies Subscription spec.config.env onto the
 	// operator Deployment, and the container arg expands this value.
 	RestrictSecretStoreAuthProvidersEnvVar = "OPERATOR_RESTRICT_SECRETSTORE_AUTH_PROVIDERS"
-	// RestrictSecretStoreAuthProvidersDefault reconciles a validating admission policy for every provider.
+	// RestrictSecretStoreAuthProvidersDefault denies admission for every provider.
 	RestrictSecretStoreAuthProvidersDefault = "all"
-	// RestrictSecretStoreAuthProvidersNone reconciles no validating admission policies.
+	// RestrictSecretStoreAuthProvidersNone installs every validating admission policy but
+	// downgrades all bindings to Audit, so nothing is denied and violations are still recorded.
 	RestrictSecretStoreAuthProvidersNone = "none"
 
 	// Secret store auth provider names accepted by --restrict-secretstore-auth-providers.
