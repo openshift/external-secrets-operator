@@ -50,6 +50,11 @@ func (r *Reconciler) reconcileExternalSecretsDeployment(esc *operatorv1alpha1.Ex
 		return err
 	}
 
+	if err := r.createOrApplyValidatingAdmissionPolicies(esc, resourceMetadata, recon); err != nil {
+		r.log.Error(err, "failed to reconcile validating admission policy resources")
+		return err
+	}
+
 	if err := r.createOrApplyServiceAccounts(esc, resourceMetadata, recon); err != nil {
 		r.log.Error(err, "failed to reconcile serviceaccount resource")
 		return err
