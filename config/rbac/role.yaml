@@ -71,6 +71,7 @@ rules:
   - delete
   - get
   - patch
+  - update
 - apiGroups:
   - admissionregistration.k8s.io
   resources:

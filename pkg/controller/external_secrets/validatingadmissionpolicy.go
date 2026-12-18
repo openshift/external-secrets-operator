@@ -251,30 +251,33 @@ func (r *Reconciler) createOrApplyValidatingAdmissionPolicy(esc *operatorv1alpha
 		}
 		r.log.V(1).Info("ValidatingAdmissionPolicy modified, updating", "name", policyName)
 		common.RemoveObsoleteAnnotations(policy, resourceMetadata)
+		// Update replaces the live object so foreign-owned spec fields omitted from the
+		// manifest are removed. Server-side apply cannot do that for fields owned by
+		// another manager.
+		if err := r.UpdateWithRetry(r.ctx, policy); err != nil {
+			return common.FromClientError(err, "failed to update validating admission policy %s", policyName)
+		}
+		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicy %s updated", policyName)
+		return nil
 	}
 
 	if err := r.applyClusterObject(policy, "validating admission policy", policyName); err != nil {
 		return err
 	}
-
-	if exists {
-		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicy %s updated", policyName)
-	} else {
-		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicy resource %s created", policyName)
-	}
-
+	r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicy resource %s created", policyName)
 	return nil
 }
 
-// applyClusterObject creates or updates a cluster-scoped object with a server-side apply
-// patch, taking ownership of any field the operator sets.
+// applyClusterObject creates a cluster-scoped object with a server-side apply patch.
 //
-// ValidatingAdmissionPolicies and their bindings are the only resources reconciled this
-// way, as an exception to the repository-wide UpdateWithRetry pattern. The operator's RBAC
-// for them is narrowed to the individual policy names it ships, and the RBAC authorizer
-// only honours resourceNames for requests that carry a name in the path — which create
-// requests do not. A named apply patch does,
-// and stays unable to install arbitrary admission policies.
+// Create of ValidatingAdmissionPolicies (and their bindings) uses apply instead of
+// client.Create because the operator's RBAC for them is narrowed to the individual policy
+// names it ships, and the RBAC authorizer only honours resourceNames for requests that
+// carry a name in the path — which create requests do not. A named apply patch does, and
+// stays unable to install arbitrary admission policies.
+//
+// Existing objects are updated with UpdateWithRetry instead, so the live spec is replaced
+// to match the manifest (including removal of fields another field manager may have added).
 //
 // Apply also subsumes createWithFallback: a policy that exists on the API server but is
 // hidden from the label-filtered cache is reconciled back to the desired state by the same
@@ -324,17 +327,16 @@ func (r *Reconciler) createOrApplyValidatingAdmissionPolicyBinding(esc *operator
 		}
 		r.log.V(1).Info("ValidatingAdmissionPolicyBinding modified, updating", "name", bindingName)
 		common.RemoveObsoleteAnnotations(binding, resourceMetadata)
+		if err := r.UpdateWithRetry(r.ctx, binding); err != nil {
+			return common.FromClientError(err, "failed to update validating admission policy binding %s", bindingName)
+		}
+		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicyBinding %s updated", bindingName)
+		return nil
 	}
 
 	if err := r.applyClusterObject(binding, "validating admission policy binding", bindingName); err != nil {
 		return err
 	}
-
-	if exists {
-		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicyBinding %s updated", bindingName)
-	} else {
-		r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicyBinding resource %s created", bindingName)
-	}
-
+	r.eventRecorder.Eventf(esc, corev1.EventTypeNormal, "Reconciled", "ValidatingAdmissionPolicyBinding resource %s created", bindingName)
 	return nil
 }
