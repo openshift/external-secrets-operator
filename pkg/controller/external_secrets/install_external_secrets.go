@@ -32,7 +32,8 @@ var (
 
 // reconcileExternalSecretsDeployment runs the full install/reconcile of the external-secrets
 // operand: it validates the config, then creates or updates resources in dependency order
-// (namespace first, then RBAC, services, deployments, webhook). Only after all resources are
+// (namespace first, then network policies, validating admission policies, RBAC, services,
+// deployments, webhook). Only after all resources are
 // reconciled does it patch the CR's managed-annotations tracking and processed annotation.
 // That order ensures we never advance tracking on the CR before obsolete annotations have been
 // removed from resources (e.g. spec a,b→c,d: we remove a,b from resources first, then patch CR).
@@ -54,6 +55,11 @@ func (r *Reconciler) reconcileExternalSecretsDeployment(esc *operatorv1alpha1.Ex
 
 	if err := r.createOrApplyNetworkPolicies(esc, resourceMetadata, recon); err != nil {
 		r.log.Error(err, "failed to reconcile network policy resource")
+		return err
+	}
+
+	if err := r.createOrApplyValidatingAdmissionPolicies(esc, resourceMetadata, recon); err != nil {
+		r.log.Error(err, "failed to reconcile validating admission policy resources")
 		return err
 	}
 

@@ -259,13 +259,14 @@ func setStartupConfig(ctx context.Context, restConfig *rest.Config) (*startupCon
 
 func main() {
 	var (
-		enableLeaderElection bool
-		probeAddr            string
-		logLevel             int
-		enableHTTP2          bool
-		secureMetrics        bool
-		metricsAddr          string
-		metricsCerts         string
+		enableLeaderElection             bool
+		probeAddr                        string
+		logLevel                         int
+		enableHTTP2                      bool
+		secureMetrics                    bool
+		metricsAddr                      string
+		metricsCerts                     string
+		restrictSecretStoreAuthProviders string
 	)
 
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8443", "The address the metrics endpoint binds to. "+
@@ -282,12 +283,24 @@ func main() {
 	flag.StringVar(&metricsCerts, "metrics-cert-dir", "",
 		"Secret name containing the certificates for the metrics server which should be present in operator namespace. "+
 			"If not provided self-signed certificates will be used")
+	flag.StringVar(&restrictSecretStoreAuthProviders, "restrict-secretstore-auth-providers", escontroller.RestrictSecretStoreAuthProvidersDefault,
+		"SecretStore auth providers whose validating admission policies deny admission. "+
+			"Accepts all, none, or a comma-separated list such as vault,gcp,ibm. "+
+			"Valid providers are vault, akeyless, infisical, ibm, gcp, kubernetes, and crd. "+
+			"Every provider's policy is always installed; one that is not selected is "+
+			"downgraded to Audit rather than removed, so violations are still recorded. "+
+			"Unrecognised entries are ignored and fall back to all. "+
+			"Set with "+escontroller.RestrictSecretStoreAuthProvidersEnvVar+".")
 	flag.Parse()
 
 	logConfig := textlogger.NewConfig(textlogger.Verbosity(logLevel))
 	ctrl.SetLogger(textlogger.NewLogger(logConfig))
 
 	setupLog.Info("starting external-secrets-operator", "version", version.String())
+
+	setupLog.Info("secret store auth provider admission policies",
+		"restrict-secretstore-auth-providers", restrictSecretStoreAuthProviders)
+	secretStoreAuthProviders := escontroller.ParseRestrictSecretStoreAuthProviders(restrictSecretStoreAuthProviders, setupLog)
 
 	// Create the cache builder with CRD checks
 	restConfig := ctrl.GetConfigOrDie()
@@ -369,7 +382,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := operator.StartControllers(ctx, mgr); err != nil {
+	if err := operator.StartControllers(ctx, mgr, secretStoreAuthProviders); err != nil {
 		setupLog.Error(err, "failed to start controllers")
 		os.Exit(1)
 	}

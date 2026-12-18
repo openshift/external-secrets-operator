@@ -1,0 +1,30 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-ibm-deny-namespaced-container-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  validations:
+    - expression: >-
+        !(has(object.spec) && has(object.spec.provider) && has(object.spec.provider.ibm)
+          && has(object.spec.provider.ibm.auth)
+          && has(object.spec.provider.ibm.auth.containerAuth))
+      reason: Forbidden
+      message: >-
+        IBM containerAuth is not allowed on a SecretStore; use a ClusterSecretStore
+        or secretRef auth.
