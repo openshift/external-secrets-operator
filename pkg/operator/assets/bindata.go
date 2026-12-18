@@ -1578,7 +1578,7 @@ metadata:
   labels:
     app.kubernetes.io/name: bitwarden-sdk-server
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   podSelector:
@@ -1630,7 +1630,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets-cert-controller
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   podSelector:
@@ -1674,7 +1674,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   podSelector:
@@ -1718,7 +1718,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets-webhook
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
     external-secrets.io/component: webhook
 spec:
@@ -1765,7 +1765,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
   name: eso-sys-allow-to-dns
 spec:
@@ -1813,7 +1813,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   podSelector: {}
@@ -1843,7 +1843,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-akeyless-require-explicit-k8s-auth
@@ -1872,7 +1872,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -1928,7 +1928,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-crd-deny-namespaced-authref
@@ -1957,7 +1957,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -2003,7 +2003,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-gcp-deny-namespaced-wif-credconfig
@@ -2032,7 +2032,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -2080,7 +2080,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-ibm-deny-namespaced-container-auth
@@ -2109,7 +2109,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -2156,7 +2156,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-infisical-deny-namespaced-k8s-auth
@@ -2185,7 +2185,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -2232,7 +2232,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-kubernetes-deny-namespaced-authref
@@ -2261,7 +2261,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail
@@ -2307,7 +2307,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   policyName: eso-vault-require-explicit-k8s-auth
@@ -2336,7 +2336,7 @@ metadata:
   labels:
     app.kubernetes.io/name: external-secrets
     app.kubernetes.io/instance: external-secrets
-    app.kubernetes.io/version: "v1.3.0"
+    app.kubernetes.io/version: "v1.3.1"
     app.kubernetes.io/managed-by: external-secrets-operator
 spec:
   failurePolicy: Fail

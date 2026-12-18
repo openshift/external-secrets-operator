@@ -1,6 +1,6 @@
 FROM registry.ci.openshift.org/ocp/builder:rhel-9-golang-1.26-openshift-5.0 AS builder
 
-ARG RELEASE_BRANCH=v2.12.0
+ARG RELEASE_BRANCH=release-1.3
 # From v2.12+ each provider build is gated through go build tags and requires
 # to include all_providers build tag in GO_BUILD_TAGS to support all providers.
 ARG GO_BUILD_TAGS=strictfipsruntime,openssl,all_providers
