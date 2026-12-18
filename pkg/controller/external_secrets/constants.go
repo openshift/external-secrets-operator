@@ -75,6 +75,23 @@ const (
 	httpProxyEnvVarLowercase  = "http_proxy"
 	httpsProxyEnvVarLowercase = "https_proxy"
 	noProxyEnvVarLowercase    = "no_proxy"
+
+	// RestrictSecretStoreAuthProvidersEnvVar is the Subscription environment variable for
+	// --restrict-secretstore-auth-providers. OLM copies Subscription spec.config.env onto the
+	// operator Deployment, and the container arg expands this value.
+	RestrictSecretStoreAuthProvidersEnvVar = "OPERATOR_RESTRICT_SECRETSTORE_AUTH_PROVIDERS"
+	// RestrictSecretStoreAuthProvidersDefault denies admission for every provider.
+	RestrictSecretStoreAuthProvidersDefault = "all"
+	// RestrictSecretStoreAuthProvidersNone installs every validating admission policy but
+	// downgrades all bindings to Audit, so nothing is denied and violations are still recorded.
+	RestrictSecretStoreAuthProvidersNone = "none"
+
+	// Secret store auth provider names accepted by --restrict-secretstore-auth-providers.
+	secretStoreAuthProviderVault      = "vault"
+	secretStoreAuthProviderAkeyless   = "akeyless"
+	secretStoreAuthProviderInfisical  = "infisical"
+	secretStoreAuthProviderIBM        = "ibm"
+	secretStoreAuthProviderKubernetes = "kubernetes"
 )
 
 var (
@@ -127,8 +144,18 @@ const (
 	allowMainControllerTrafficAssetName           = "external-secrets/networkpolicy_allow-api-server-egress-for-main-controller-traffic.yaml"
 	allowWebhookTrafficAssetName                  = "external-secrets/networkpolicy_allow-api-server-and-webhook-traffic.yaml"
 	allowCertControllerTrafficAssetName           = "external-secrets/networkpolicy_allow-api-server-egress-for-cert-controller-traffic.yaml"
-	allowBitwardenServerTrafficAssetName          = "external-secrets/networkpolicy_allow-api-server-egress-for-bitwarden-sever.yaml"
-	allowDnsTrafficAsserName                      = "external-secrets/networkpolicy_allow-dns.yaml"
+	allowBitwardenServerTrafficAssetName            = "external-secrets/networkpolicy_allow-api-server-egress-for-bitwarden-sever.yaml"
+	allowDnsTrafficAsserName                        = "external-secrets/networkpolicy_allow-dns.yaml"
+	vaultRequireExplicitK8sAuthPolicyAssetName      = "external-secrets/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth.yml"
+	vaultRequireExplicitK8sAuthBindingAssetName     = "external-secrets/validatingadmissionpolicies/eso-vault-require-explicit-k8s-auth-binding.yml"
+	akeylessRequireExplicitK8sAuthPolicyAssetName   = "external-secrets/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth.yml"
+	akeylessRequireExplicitK8sAuthBindingAssetName  = "external-secrets/validatingadmissionpolicies/eso-akeyless-require-explicit-k8s-auth-binding.yml"
+	infisicalDenyNamespacedK8sAuthPolicyAssetName   = "external-secrets/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth.yml"
+	infisicalDenyNamespacedK8sAuthBindingAssetName  = "external-secrets/validatingadmissionpolicies/eso-infisical-deny-namespaced-k8s-auth-binding.yml"
+	ibmDenyNamespacedContainerAuthPolicyAssetName   = "external-secrets/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth.yml"
+	ibmDenyNamespacedContainerAuthBindingAssetName  = "external-secrets/validatingadmissionpolicies/eso-ibm-deny-namespaced-container-auth-binding.yml"
+	kubernetesDenyNamespacedAuthRefPolicyAssetName  = "external-secrets/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref.yml"
+	kubernetesDenyNamespacedAuthRefBindingAssetName = "external-secrets/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref-binding.yml"
 )
 
 var (
