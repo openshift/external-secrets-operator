@@ -157,11 +157,11 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
 				want := len(staticValidatingAdmissionPolicyAssetNames()) + len(staticValidatingAdmissionPolicyBindingAssetNames())
-				if m.PatchCallCount() != want {
-					t.Errorf("Patch calls = %d, want %d", m.PatchCallCount(), want)
+				if m.UpdateWithRetryCallCount() != want {
+					t.Errorf("UpdateWithRetry calls = %d, want %d", m.UpdateWithRetryCallCount(), want)
 				}
-				if m.CreateCallCount() != 0 || m.UpdateWithRetryCallCount() != 0 {
-					t.Errorf("Create calls = %d, UpdateWithRetry calls = %d, want none", m.CreateCallCount(), m.UpdateWithRetryCallCount())
+				if m.CreateCallCount() != 0 || m.PatchCallCount() != 0 {
+					t.Errorf("Create calls = %d, Patch calls = %d, want none", m.CreateCallCount(), m.PatchCallCount())
 				}
 			},
 		},
@@ -185,8 +185,8 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				if m.PatchCallCount() != 0 {
-					t.Errorf("Patch calls = %d, want 0", m.PatchCallCount())
+				if m.PatchCallCount() != 0 || m.UpdateWithRetryCallCount() != 0 {
+					t.Errorf("Patch calls = %d, UpdateWithRetry calls = %d, want 0", m.PatchCallCount(), m.UpdateWithRetryCallCount())
 				}
 			},
 		},
@@ -218,7 +218,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			wantErr: "failed to apply validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
 		},
 		{
-			name: "policy apply failure on update stops reconciliation",
+			name: "policy update failure stops reconciliation",
 			preReq: func(r *Reconciler, m *fakes.FakeCtrlClient) {
 				m.ExistsCalls(func(ctx context.Context, key types.NamespacedName, obj client.Object) (bool, error) {
 					if fetched, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicy); ok {
@@ -228,14 +228,14 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 					}
 					return true, nil
 				})
-				m.PatchCalls(func(ctx context.Context, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+				m.UpdateWithRetryCalls(func(ctx context.Context, obj client.Object, opts ...client.UpdateOption) error {
 					if _, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicy); ok {
 						return commontest.ErrTestClient
 					}
 					return nil
 				})
 			},
-			wantErr: "failed to apply validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
+			wantErr: "failed to update validating admission policy eso-vault-require-explicit-k8s-auth: test client error",
 		},
 		{
 			name: "binding existence check failure is returned after policies",
@@ -319,11 +319,11 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 				if m.DeleteCallCount() != 0 {
 					t.Errorf("Delete calls = %d, want 0; a deselected provider must be downgraded, not removed", m.DeleteCallCount())
 				}
-				// vault is still listed and already enforcing, so only the six downgraded
+				// vault is still listed and already enforcing, so only the downgraded
 				// bindings are rewritten and no policy changes.
-				assertBindingsApplied(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets())-1)
-				for i := range m.PatchCallCount() {
-					_, obj, _, _ := m.PatchArgsForCall(i)
+				assertBindingsUpdated(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets())-1)
+				for i := range m.UpdateWithRetryCallCount() {
+					_, obj, _ := m.UpdateWithRetryArgsForCall(i)
 					if obj.GetName() == "eso-vault-require-explicit-k8s-auth" {
 						t.Errorf("vault is listed and already enforcing, it must not be rewritten")
 					}
@@ -339,7 +339,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 			},
 			assert: func(t *testing.T, m *fakes.FakeCtrlClient) {
 				t.Helper()
-				assertBindingsApplied(t, m, admissionregistrationv1.Deny, len(staticValidatingAdmissionPolicyAssets()))
+				assertBindingsUpdated(t, m, admissionregistrationv1.Deny, len(staticValidatingAdmissionPolicyAssets()))
 			},
 		},
 		{
@@ -369,7 +369,7 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 				if m.DeleteCallCount() != 0 {
 					t.Errorf("Delete calls = %d, want 0", m.DeleteCallCount())
 				}
-				assertBindingsApplied(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets()))
+				assertBindingsUpdated(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets()))
 			},
 		},
 	}
@@ -548,18 +548,22 @@ func installedAndEnforcing(_ *Reconciler, m *fakes.FakeCtrlClient) {
 	installedWithBindingAction(m, admissionregistrationv1.Deny)
 }
 
-// assertBindingsApplied checks that exactly wantApplies objects were applied, that all of
-// them are bindings, and that each carries action as its only validation action.
-func assertBindingsApplied(t *testing.T, m *fakes.FakeCtrlClient, action admissionregistrationv1.ValidationAction, wantApplies int) {
+// assertBindingsUpdated checks that exactly wantUpdates objects were updated via
+// UpdateWithRetry, that all of them are bindings, and that each carries action as its
+// only validation action.
+func assertBindingsUpdated(t *testing.T, m *fakes.FakeCtrlClient, action admissionregistrationv1.ValidationAction, wantUpdates int) {
 	t.Helper()
-	if m.PatchCallCount() != wantApplies {
-		t.Errorf("Patch calls = %d, want %d", m.PatchCallCount(), wantApplies)
+	if m.UpdateWithRetryCallCount() != wantUpdates {
+		t.Errorf("UpdateWithRetry calls = %d, want %d", m.UpdateWithRetryCallCount(), wantUpdates)
 	}
-	for i := range m.PatchCallCount() {
-		_, obj, _, _ := m.PatchArgsForCall(i)
+	if m.PatchCallCount() != 0 {
+		t.Errorf("Patch calls = %d, want 0 on update path", m.PatchCallCount())
+	}
+	for i := range m.UpdateWithRetryCallCount() {
+		_, obj, _ := m.UpdateWithRetryArgsForCall(i)
 		binding, ok := obj.(*admissionregistrationv1.ValidatingAdmissionPolicyBinding)
 		if !ok {
-			t.Errorf("unexpected apply of %T %s, only bindings should change", obj, obj.GetName())
+			t.Errorf("unexpected update of %T %s, only bindings should change", obj, obj.GetName())
 			continue
 		}
 		if len(binding.Spec.ValidationActions) != 1 || binding.Spec.ValidationActions[0] != action {
