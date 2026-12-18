@@ -1,0 +1,12 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: eso-vault-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.2.2"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  policyName: eso-vault-require-explicit-k8s-auth
+  validationActions: [Deny]

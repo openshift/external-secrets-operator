@@ -1,0 +1,39 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-akeyless-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.2.2"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+  variables:
+    - name: akeylessK8sAuth
+      expression: >-
+        has(object.spec) && has(object.spec.provider) && has(object.spec.provider.akeyless)
+          && has(object.spec.provider.akeyless.authSecretRef)
+          && has(object.spec.provider.akeyless.authSecretRef.kubernetesAuth)
+          ? object.spec.provider.akeyless.authSecretRef.kubernetesAuth : null
+    - name: ambient
+      expression: >-
+        variables.akeylessK8sAuth != null
+          && !has(variables.akeylessK8sAuth.secretRef)
+          && !has(variables.akeylessK8sAuth.serviceAccountRef)
+  validations:
+    - expression: "!variables.ambient"
+      reason: Forbidden
+      message: >-
+        Akeyless Kubernetes auth on a SecretStore requires secretRef or
+        serviceAccountRef; otherwise use a ClusterSecretStore.

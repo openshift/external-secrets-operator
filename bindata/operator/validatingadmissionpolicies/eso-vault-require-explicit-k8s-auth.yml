@@ -1,0 +1,47 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: eso-vault-require-explicit-k8s-auth
+  labels:
+    app.kubernetes.io/name: external-secrets
+    app.kubernetes.io/instance: external-secrets
+    app.kubernetes.io/version: "v1.2.2"
+    app.kubernetes.io/managed-by: external-secrets-operator
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector: {}
+    objectSelector: {}
+    resourceRules:
+      - apiGroups: ["external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["secretstores"]
+        scope: "*"
+      - apiGroups: ["generators.external-secrets.io"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["vaultdynamicsecrets"]
+        scope: "*"
+  variables:
+    - name: vaultK8sAuth
+      expression: >-
+        has(object.spec) && has(object.spec.provider) && has(object.spec.provider.vault)
+          && has(object.spec.provider.vault.auth) && has(object.spec.provider.vault.auth.kubernetes)
+          ? object.spec.provider.vault.auth.kubernetes
+          : (has(object.spec) && has(object.spec.provider) && has(object.spec.provider.auth)
+               && has(object.spec.provider.auth.kubernetes)
+               ? object.spec.provider.auth.kubernetes
+               : null)
+    - name: ambient
+      expression: >-
+        variables.vaultK8sAuth != null
+          && !has(variables.vaultK8sAuth.secretRef)
+          && !has(variables.vaultK8sAuth.serviceAccountRef)
+  validations:
+    - expression: "!variables.ambient"
+      reason: Forbidden
+      messageExpression: >-
+        'Vault Kubernetes auth on this ' + request.kind.kind +
+        ' requires secretRef or serviceAccountRef; otherwise use a ClusterSecretStore.'
