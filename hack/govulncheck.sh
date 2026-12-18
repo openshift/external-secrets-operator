@@ -30,7 +30,11 @@ set -o errexit
 # - https://pkg.go.dev/vuln/GO-2026-5039 - net/textproto package includes its input as part of the error.
 # - https://pkg.go.dev/vuln/GO-2026-6859 - HTTP/1 server crash due to MaxBytesReader header race in net/http.
 # - https://pkg.go.dev/vuln/GO-2026-6889 - Direct ACME Challenge resources can bypass Issuer DNS01 solver policy in github.com/cert-manager/cert-manager.
-KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-4918|GO-2026-4971|GO-2026-5026|GO-2026-5037|GO-2026-5038|GO-2026-5039|GO-2026-6859|GO-2026-6889"
+# - https://pkg.go.dev/vuln/GO-2026-7049 - HTTPS proxy can observe plaintext HTTP requests in net/http. Fixed in Go 1.26.12; the release-1.2 builder is still rhel-9-golang-1.26-openshift-4.23.
+# - https://pkg.go.dev/vuln/GO-2026-7051 - IDNA hostname conversion can consume excessive CPU in net/http and golang.org/x/net. Fixed in Go 1.26.12 and golang.org/x/net v0.64.0; both fixes wait on downstream.
+# - https://pkg.go.dev/vuln/GO-2026-7052 - ReverseProxy trailer handling can consume excessive CPU in net/http and golang.org/x/net. Fixed in Go 1.26.12 and golang.org/x/net v0.64.0; both fixes wait on downstream.
+# - https://pkg.go.dev/vuln/GO-2026-7138 - YAML anchor expansion can exhaust resources in github.com/go-openapi/swag/yamlutils. Fixed in v0.27.1; the module is pulled transitively by k8s.io/kube-openapi.
+KNOWN_VULNS_PATTERN="GO-2025-3521|GO-2025-3547|GO-2026-4918|GO-2026-4971|GO-2026-5026|GO-2026-5037|GO-2026-5038|GO-2026-5039|GO-2026-6859|GO-2026-6889|GO-2026-7049|GO-2026-7051|GO-2026-7052|GO-2026-7138"
 
 GOVULNCHECK_BIN="${1:-}"
 OUTPUT_DIR="${2:-}"

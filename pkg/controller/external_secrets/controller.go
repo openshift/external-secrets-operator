@@ -111,7 +111,7 @@ type Reconciler struct {
 // Validating admission policies the operator ships are write-restricted to those exact
 // names,so a compromised operator cannot install an arbitrary cluster-wide admission ploicy
 // +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,verbs=list;watch
-// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,resourceNames=eso-vault-require-explicit-k8s-auth;eso-akeyless-require-explicit-k8s-auth;eso-infisical-deny-namespaced-k8s-auth;eso-ibm-deny-namespaced-container-auth;eso-gcp-deny-namespaced-wif-credconfig;eso-kubernetes-deny-namespaced-authref,verbs=get;create;patch;delete
+// +kubebuilder:rbac:groups=admissionregistration.k8s.io,resources=validatingadmissionpolicies;validatingadmissionpolicybindings,resourceNames=eso-vault-require-explicit-k8s-auth;eso-akeyless-require-explicit-k8s-auth;eso-infisical-deny-namespaced-k8s-auth;eso-ibm-deny-namespaced-container-auth;eso-gcp-deny-namespaced-wif-credconfig;eso-kubernetes-deny-namespaced-authref,verbs=get;create;update;patch;delete
 // +kubebuilder:rbac:groups="",resources=endpoints,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=serviceaccounts/token,verbs=create
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update;patch;delete
