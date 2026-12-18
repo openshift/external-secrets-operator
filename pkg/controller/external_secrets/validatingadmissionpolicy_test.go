@@ -319,8 +319,8 @@ func TestCreateOrApplyValidatingAdmissionPolicies(t *testing.T) {
 				if m.DeleteCallCount() != 0 {
 					t.Errorf("Delete calls = %d, want 0; a deselected provider must be downgraded, not removed", m.DeleteCallCount())
 				}
-				// vault is still listed and already enforcing, so only the six downgraded
-				// bindings are rewritten and no policy changes.
+				// vault is still listed and already enforcing, so only the other
+				// providers' bindings are rewritten and no policy changes.
 				assertBindingsApplied(t, m, admissionregistrationv1.Audit, len(staticValidatingAdmissionPolicyAssets())-1)
 				for i := range m.PatchCallCount() {
 					_, obj, _, _ := m.PatchArgsForCall(i)

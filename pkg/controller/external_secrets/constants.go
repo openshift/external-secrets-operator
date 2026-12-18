@@ -138,7 +138,6 @@ const (
 	secretStoreAuthProviderIBM        = "ibm"
 	secretStoreAuthProviderGCP        = "gcp"
 	secretStoreAuthProviderKubernetes = "kubernetes"
-	secretStoreAuthProviderCRD        = "crd"
 
 	// certmanagerTLSSecretWebhook is the TLS secret created by cert-manager for the webhook component. A different
 	// name is used to avoiding clash with the secret created by the inbuilt cert-controller component.
@@ -243,8 +242,6 @@ const (
 	gcpDenyNamespacedWIFCredConfigBindingAssetName  = "operator/validatingadmissionpolicies/eso-gcp-deny-namespaced-wif-credconfig-binding.yml"
 	kubernetesDenyNamespacedAuthRefPolicyAssetName  = "operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref.yml"
 	kubernetesDenyNamespacedAuthRefBindingAssetName = "operator/validatingadmissionpolicies/eso-kubernetes-deny-namespaced-authref-binding.yml"
-	crdDenyNamespacedAuthRefPolicyAssetName         = "operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref.yml"
-	crdDenyNamespacedAuthRefBindingAssetName        = "operator/validatingadmissionpolicies/eso-crd-deny-namespaced-authref-binding.yml"
 )
 
 var (

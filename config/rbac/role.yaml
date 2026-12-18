@@ -57,7 +57,6 @@ rules:
   - admissionregistration.k8s.io
   resourceNames:
   - eso-akeyless-require-explicit-k8s-auth
-  - eso-crd-deny-namespaced-authref
   - eso-gcp-deny-namespaced-wif-credconfig
   - eso-ibm-deny-namespaced-container-auth
   - eso-infisical-deny-namespaced-k8s-auth

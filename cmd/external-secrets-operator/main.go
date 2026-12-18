@@ -142,7 +142,7 @@ func main() {
 	flag.StringVar(&restrictSecretStoreAuthProviders, "restrict-secretstore-auth-providers", escontroller.RestrictSecretStoreAuthProvidersDefault,
 		"SecretStore auth providers whose validating admission policies deny admission. "+
 			"Accepts all, none, or a comma-separated list such as vault,gcp,ibm. "+
-			"Valid providers are vault, akeyless, infisical, ibm, gcp, kubernetes, and crd. "+
+			"Valid providers are vault, akeyless, infisical, ibm, gcp, and kubernetes. "+
 			"Every provider's policy is always installed; one that is not selected is "+
 			"downgraded to Audit rather than removed, so violations are still recorded. "+
 			"Unrecognised entries are ignored and fall back to all. "+

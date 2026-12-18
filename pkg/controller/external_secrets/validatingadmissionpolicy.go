@@ -187,7 +187,6 @@ func staticValidatingAdmissionPolicyAssets() []validatingAdmissionPolicyAsset {
 		{provider: secretStoreAuthProviderIBM, policyAsset: ibmDenyNamespacedContainerAuthPolicyAssetName, bindingAsset: ibmDenyNamespacedContainerAuthBindingAssetName},
 		{provider: secretStoreAuthProviderGCP, policyAsset: gcpDenyNamespacedWIFCredConfigPolicyAssetName, bindingAsset: gcpDenyNamespacedWIFCredConfigBindingAssetName},
 		{provider: secretStoreAuthProviderKubernetes, policyAsset: kubernetesDenyNamespacedAuthRefPolicyAssetName, bindingAsset: kubernetesDenyNamespacedAuthRefBindingAssetName},
-		{provider: secretStoreAuthProviderCRD, policyAsset: crdDenyNamespacedAuthRefPolicyAssetName, bindingAsset: crdDenyNamespacedAuthRefBindingAssetName},
 	}
 }
 
