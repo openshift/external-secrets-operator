@@ -14,13 +14,13 @@
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 cover.html
+cover.out
+coverage.txt
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
 # Go workspace file
-go.work
-go.work.sum
 
 # env file
 .env
@@ -28,3 +28,27 @@ go.work.sum
 # dirs to ignore
 bin
 _output
+
+# OS / editor artifacts
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python bytecode cache (hack/check-commit-msg-scope.py and similar)
+__pycache__/
+*.pyc
+
+# do not apply ignore rules to anything in vendor/ dir
+!vendor/
+!vendor/**
+# ─── OpenSpec / local tooling (install via openspec install.sh; do not commit) ───
+# Leading / = repo root only (do not ignore harness-evals/evals/).
+/.cursor/
+/.work/
+/openspec/
+/eval-generation/
+/evals/
+/dashboard/
+# Operator-owned harness stays committed: harness-evals/{harness-docs,constitution.md,evals}/

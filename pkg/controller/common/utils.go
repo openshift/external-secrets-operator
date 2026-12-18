@@ -151,6 +151,30 @@ func DecodeValidatingWebhookConfigurationObjBytes(objBytes []byte) *webhook.Vali
 	return obj.(*webhook.ValidatingWebhookConfiguration)
 }
 
+func DecodeValidatingAdmissionPolicyObjBytes(objBytes []byte) *webhook.ValidatingAdmissionPolicy {
+	obj, err := runtime.Decode(codecs.UniversalDecoder(webhook.SchemeGroupVersion), objBytes)
+	if err != nil {
+		panic(err)
+	}
+	result, ok := obj.(*webhook.ValidatingAdmissionPolicy)
+	if !ok {
+		panic(fmt.Sprintf("decoded object is not a ValidatingAdmissionPolicy: %T", obj))
+	}
+	return result
+}
+
+func DecodeValidatingAdmissionPolicyBindingObjBytes(objBytes []byte) *webhook.ValidatingAdmissionPolicyBinding {
+	obj, err := runtime.Decode(codecs.UniversalDecoder(webhook.SchemeGroupVersion), objBytes)
+	if err != nil {
+		panic(err)
+	}
+	result, ok := obj.(*webhook.ValidatingAdmissionPolicyBinding)
+	if !ok {
+		panic(fmt.Sprintf("decoded object is not a ValidatingAdmissionPolicyBinding: %T", obj))
+	}
+	return result
+}
+
 func DecodeNetworkPolicyObjBytes(objBytes []byte) *networkingv1.NetworkPolicy {
 	obj, err := runtime.Decode(codecs.UniversalDecoder(networkingv1.SchemeGroupVersion), objBytes)
 	if err != nil {
@@ -186,6 +210,10 @@ func HasObjectChanged(desired, fetched client.Object) bool {
 		objectModified = networkPolicySpecModified(desired.(*networkingv1.NetworkPolicy), fetched.(*networkingv1.NetworkPolicy))
 	case *webhook.ValidatingWebhookConfiguration:
 		objectModified = validatingWebHookSpecModified(desired.(*webhook.ValidatingWebhookConfiguration), fetched.(*webhook.ValidatingWebhookConfiguration))
+	case *webhook.ValidatingAdmissionPolicy:
+		objectModified = validatingAdmissionPolicySpecModified(desired.(*webhook.ValidatingAdmissionPolicy), fetched.(*webhook.ValidatingAdmissionPolicy))
+	case *webhook.ValidatingAdmissionPolicyBinding:
+		objectModified = validatingAdmissionPolicyBindingSpecModified(desired.(*webhook.ValidatingAdmissionPolicyBinding), fetched.(*webhook.ValidatingAdmissionPolicyBinding))
 	default:
 		panic(fmt.Sprintf("unsupported object type: %T", desired))
 	}
@@ -452,6 +480,14 @@ func rbacRoleBindingSubjectsModified[Object *rbacv1.RoleBinding | *rbacv1.Cluste
 	default:
 		panic(fmt.Sprintf("unsupported object type %v", typ))
 	}
+}
+
+func validatingAdmissionPolicySpecModified(desired, fetched *webhook.ValidatingAdmissionPolicy) bool {
+	return !reflect.DeepEqual(desired.Spec, fetched.Spec)
+}
+
+func validatingAdmissionPolicyBindingSpecModified(desired, fetched *webhook.ValidatingAdmissionPolicyBinding) bool {
+	return !reflect.DeepEqual(desired.Spec, fetched.Spec)
 }
 
 func validatingWebHookSpecModified(desired, fetched *webhook.ValidatingWebhookConfiguration) bool {

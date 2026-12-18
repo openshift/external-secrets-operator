@@ -39,6 +39,31 @@ rules:
 - apiGroups:
   - admissionregistration.k8s.io
   resources:
+  - validatingadmissionpolicies
+  - validatingadmissionpolicybindings
+  verbs:
+  - list
+  - watch
+- apiGroups:
+  - admissionregistration.k8s.io
+  resourceNames:
+  - eso-akeyless-require-explicit-k8s-auth
+  - eso-ibm-deny-namespaced-container-auth
+  - eso-infisical-deny-namespaced-k8s-auth
+  - eso-kubernetes-deny-namespaced-authref
+  - eso-vault-require-explicit-k8s-auth
+  resources:
+  - validatingadmissionpolicies
+  - validatingadmissionpolicybindings
+  verbs:
+  - create
+  - delete
+  - get
+  - patch
+  - update
+- apiGroups:
+  - admissionregistration.k8s.io
+  resources:
   - validatingwebhookconfigurations
   verbs:
   - create
